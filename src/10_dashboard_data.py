@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 import pandas as pd
 
 from irf_common import label, load_facility, prepare
+from mode_mix_io import checked_results
 
 OUT_DIR = Path("dashboard/data")
 P = Path("data/processed")
@@ -133,7 +134,7 @@ def state_tables():
 
 
 def main():
-    primary = P / "mode_mix_post_audit/primary_12.csv"
+    primary = checked_results() / "primary_12.csv"
     national, states = state_tables()
     historical = {
         "national_kpis": national,

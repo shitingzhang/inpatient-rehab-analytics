@@ -1,13 +1,11 @@
 """Refit Model A after weighting facilities by setting and stay volume."""
 
-from pathlib import Path
-
 import numpy as np
 import pandas as pd
 import statsmodels.api as sm
 
 from irf_common import imp_terms
-from mode_mix_io import load_inputs, load_outcome_sample
+from mode_mix_io import followup, load_inputs, load_outcome_sample
 from mode_mix_post_audit import ADJUST, EXPOSURES, OUTCOMES, checked_fit
 
 A = "A_complete_composition"
@@ -42,6 +40,26 @@ def selection_weights(target, sample):
     return weighted.weight, counts
 
 
+def balance_table(target, weights):
+    """Compare retained facilities with all eligible facilities on a fixed scale."""
+    values = target[[*ADJUST, "tot_epsd_stay_cnt", *EXPOSURES]].astype(float)
+    states = pd.get_dummies(target.state, prefix="state", dtype=float)
+    values = values.join(states)
+    if not np.isfinite(values).all(axis=None) or target.state.isna().any():
+        raise ValueError("Balance requires complete eligible covariates")
+    retained = values.loc[weights.index]
+    means = pd.DataFrame({
+        "eligible_mean": values.mean(),
+        "retained_mean": retained.mean(),
+        "weighted_mean": np.average(retained, axis=0, weights=weights),
+        "eligible_sd": values.std(ddof=0),
+    })
+    scale = means.eligible_sd.replace(0, np.nan)
+    means["smd_before"] = (means.retained_mean - means.eligible_mean) / scale
+    means["smd_after"] = (means.weighted_mean - means.eligible_mean) / scale
+    return means.rename_axis("term")
+
+
 def interval(row, factor, precision):
     return (
         f"{row.coef * factor:+.{precision}f} "
@@ -49,12 +67,12 @@ def interval(row, factor, precision):
     )
 
 
-def main():
-    cohort, members, saved = load_inputs()
+def build_results(dest, batch):
+    cohort, members, saved = load_inputs(batch)
     if not saved.model.eq(A).all():
         raise ValueError("Expected Model A primary estimates")
     terms = EXPOSURES + ADJUST + imp_terms(cohort)
-    comparisons, coverage, cells = [], [], []
+    comparisons, coverage, cells, balances = [], [], [], {}
     for outcome, y in OUTCOMES.items():
         sample = load_outcome_sample(cohort, members, A, outcome)
         target = load_outcome_sample(cohort, members, B, outcome)
@@ -63,6 +81,7 @@ def main():
         if set(sample.index) != set(complete.index) or set(target.index) != set(eligible.index):
             raise ValueError(f"Inconsistent A/B membership for {outcome}")
         w, counts = selection_weights(target, sample)
+        balances[outcome] = balance_table(target, w)
         (original, _, groups), X, names = checked_fit(sample, y, terms)
         ref = saved.loc[outcome]
         cols = ["coef", "se", "ci_low", "ci_high"]
@@ -107,11 +126,24 @@ def main():
                 f"{interval(result, factor, digits)} | {delta:+.{digits}f} |"
             )
 
+    balance = pd.concat(balances, names=["outcome", "term"])
+    balance.to_csv(dest / "selection_balance.csv", float_format="%.10g", lineterminator="\n")
+    balance_rows = []
+    for name, terms in [
+        ("Adjustment variables", ADJUST),
+        ("State indicators", [t for t in balance.index.levels[1] if t.startswith("state_")]),
+        ("Therapy shares", EXPOSURES),
+    ]:
+        for outcome, table in balances.items():
+            gaps = table.loc[terms, ["smd_before", "smd_after"]].abs()
+            before, after = (f"{s.max():.3f} ({s.idxmax()})" for _, s in gaps.items())
+            balance_rows.append(f"| {name} | {outcome} | {before} | {after} |")
+
     report = [
         "# How much do treatment-share estimates move after reweighting the sample?",
         "",
         "Facilities with complete impairment data differ in size and setting from the broader eligible population. "
-        "This post-results check refits each Model A regression with weights that match the Model B eligible population "
+        "We refit each Model A regression with weights that match the Model B eligible population "
         "on the joint distribution of facility setting and stay-volume quartile.",
         "",
         "## Treatment-share estimates",
@@ -128,6 +160,25 @@ def main():
         "For the weighted fit, these intervals condition on the observed weights. The last column shows how the point "
         "estimate changes for each comparison. The original BH adjustment applies only to the primary Model A estimates.",
         "",
+        "## Covariate balance",
+        "",
+        "We compared Model A with all facilities eligible for Model B for each outcome. "
+        "The standardized mean difference (SMD) is the retained mean minus the eligible mean, "
+        "divided by the population standard deviation in Model B. We used the same denominator "
+        "before and after weighting. For binary indicators, the means are proportions.",
+        "",
+        "The table identifies the largest absolute SMD in each set. We assessed the four therapy "
+        "shares separately to see how the distribution of treatment changed with weighting.",
+        "",
+        "| Variables | Outcome | Largest absolute SMD before | After |",
+        "|---|---|---:|---:|",
+        *balance_rows,
+        "",
+        "The [full table](selection_balance.csv) gives signed differences and means in model units. "
+        "It also shows stay counts alongside log stays. Dual eligibility, rural residence and group/concurrent "
+        "therapy are in units of ten percentage points. The other therapy shares use five points. "
+        "A blank SMD indicates no variation in the eligible sample.",
+        "",
         "## Who is represented by the weights?",
         "",
         "| Outcome | Retained A | Eligible B | State groups in A | Weight range | Kish effective sample size |",
@@ -143,20 +194,21 @@ def main():
         "|---|---|---|---:|---:|---:|",
         *cells,
         "",
-        "Selection can still depend on patients, facilities or volume differences within these eight groups. "
-        "The excluded facilities’ impairment profiles remain unknown. The sample supports facility-level associations.",
+        "Matching the eight stratum sizes leaves room for differences within each stratum. "
+        "We cannot assess balance in impairment shares because the excluded facilities lack complete profiles.",
         "",
         "## Reproduction",
         "",
-        "Run `python src/selection_weighted_regression.py` from the repository root. "
-        "[Study design and sample selection](study_design.md)",
+        "Run `python src/selection_weighted_regression.py` from the repository root after step 12.",
         "",
     ]
-    Path("docs/selection_weighted_regression.md").write_text(
+    (dest / "selection_weighted_regression.md").write_text(
         "\n".join(report), encoding="utf-8"
     )
     print("\n".join(comparisons + coverage))
 
 
 if __name__ == "__main__":
-    main()
+    files = ["selection_weighted_regression.md", "selection_balance.csv"]
+    with followup(__file__, files) as (dest, batch):
+        build_results(dest, batch)

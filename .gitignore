@@ -58,6 +58,7 @@ data/processed/sql_outputs/.writer.lock
 
 # Versioned current-model batches may contain facility-level records, including failed attempts.
 data/processed/mode_mix_post_audit/runs/
+data/processed/mode_mix_post_audit/followups/
 data/processed/mode_mix_post_audit/.staging-*/
 data/processed/mode_mix_post_audit/.status-*/
 data/processed/mode_mix_post_audit/.writer.lock
@@ -107,3 +108,5 @@ data/processed/.provenance-*/
 /.claude/
 /docs/work_log.md
 /docs/analysis_plan.md
+
+/data/raw/irf24.zip

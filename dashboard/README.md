@@ -32,10 +32,10 @@ The summary text boxes show the published model results. After a refit, refresh 
 
 ## Regenerate the exports
 
-From the repository root, run steps [01 and 02](../README.md#reproduce-the-analysis) to build the local SQLite database, then run:
+After [steps 01, 02 and 12](../README.md#reproduce-the-analysis), run the following command from the repository root.
 
 ```sh
 python src/10_dashboard_data.py
 ```
 
-The script rebuilds the dashboard tables from the database and the checked-in results of steps 04, 06, 09, and 12. The [aggregate comparison table](../data/processed/historical_dose_v1/comparison/2_primary_model_all_terms.csv) is included for the historical exploratory page. After refitting the current study in step 12, rerun step 10 to update the dashboard's results table.
+The script rebuilds the dashboard tables from the database, the checked-in results of steps 04, 06 and 09, and the validated local step 12 run. The [aggregate comparison table](../data/processed/historical_dose_v1/comparison/2_primary_model_all_terms.csv) is included for the historical exploratory page. After refitting the current study in step 12, rerun step 10 to update the dashboard's results table.

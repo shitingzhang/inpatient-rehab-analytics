@@ -49,7 +49,7 @@ A session with two clinicians treating one patient is coded separately as co-tre
 
 - **Influential facilities.** Removing one facility at a time gave group/concurrent estimates of +0.86 to +1.02 points for discharge across estimable deletions. [Model diagnostics](docs/model_a_diagnostics.md)
 - **Suppressed counts.** Using 1, 5 or 10 for small impairment counts gave discharge estimates of +0.90 to +0.91 points per ten-point higher group/concurrent share. [Small-count sensitivity](docs/study_design.md#how-much-does-the-small-count-assumption-matter)
-- **Sample selection.** Giving more weight to underrepresented settings and facility sizes moved the discharge estimate from +0.90 to +0.87 points. [Weighted regressions](docs/selection_weighted_regression.md)
+- **Sample selection.** Giving more weight to underrepresented settings and facility sizes moved the discharge estimate from +0.90 to +0.87 points. [Weighted regressions](docs/selection_weighted_regression.md) · [Covariate balance](docs/selection_weighted_regression.md#covariate-balance)
 - **Facility matching (step 13).** The two separate checks retained 910 and 937 facilities. The group/concurrent discharge estimate was +0.898 and +0.904 percentage points, compared with +0.904 in Model A. [All 36 comparison estimates](data/processed/linkage_sensitivity/all_36_comparison.csv) · [Reproduction](data/processed/README.md#facility-matching-check)
 - **Payment and therapy-share curves.** A Gamma regression estimated a $17 lower payment per stay for the same ten-point contrast. A separate spline analysis found little evidence of curvature for any outcome. [Payment comparison](docs/payment_gamma_sensitivity.md) · [Therapy-share curves](docs/group_share_nonlinearity.md)
 
@@ -61,18 +61,20 @@ One hypothesis for patient-level follow-up is that facilities using more group o
 
 ## Reproduce the analysis
 
-For the current 938-facility analysis, place the [four CMS source files](docs/study_design.md#source-files) in `data/raw/`. Run these commands from the repository root.
+Create `data/raw/` and place the [four CMS source files](docs/study_design.md#source-files) there. Run these commands from the repository root. The workflow was tested on Windows with Python 3.14.4.
 
 ```sh
 python -m pip install -r requirements.txt
+python src/_infra/input_provenance.py
 python src/01_data_quality_cms.py
 python src/02_build_database.py
 python src/12_mode_mix_analysis.py
 python src/model_a_diagnostics.py
+python src/selection_weighted_regression.py
 python -m unittest discover -s tests
 ```
 
-The primary results are written to `data/processed/mode_mix_post_audit/` and figures to `reports/figures/`. Earlier dose outputs are under `data/processed/historical_dose_v1/` and `reports/figures/historical/`. Each linked sensitivity report includes its command. [Results directory guide](data/processed/README.md)
+The first check compares the four downloads with the published file hashes. A successful run should produce 12 primary estimates for 938 facilities each, 36 estimates across Models A–C and nine independent model checks. Each analysis prints its local output directory. Run `python src/12_mode_mix_analysis.py --show-current` to locate the validated primary results. The tables and figures linked above are published snapshots. [Local results, other sensitivity checks and interrupted runs](data/processed/README.md#local-runs)
 
 ## Historical analyses
 

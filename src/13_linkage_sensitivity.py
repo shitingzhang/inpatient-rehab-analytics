@@ -15,11 +15,10 @@ import pandas as pd
 import statsmodels.api as sm
 
 import irf_common as legacy
-from _infra.model_publication import current_result_dir, model_inputs, publish_batch
+from mode_mix_io import checked_results, followup
 from mode_mix_post_audit import construct, checked_fit, EXPOSURES, ADJUST, OUTCOMES
 
 OUT = Path('data/processed/linkage_sensitivity')
-PRIMARY = Path('data/processed/mode_mix_post_audit')
 LINKAGE = Path('data/processed/linkage_audit/linkage_check.csv')
 MODEL_A = 'A_complete_composition'
 L1_FINGERPRINT = 'c4f6f60ce0cd92aa45df8c16b2a8ce113b89e022c144bd8a08dbaa242ae162b2'
@@ -177,14 +176,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--show-current', action='store_true', help='Print the latest successful result directory')
     if parser.parse_args().show_current:
-        print(current_result_dir(OUT))
+        print(checked_results(OUT))
         return
-    inputs = model_inputs('src/13_linkage_sensitivity.py') + [
-        LINKAGE, PRIMARY / 'primary_12.csv', PRIMARY / 'model_membership_private.csv',
-    ]
-    with publish_batch(OUT, REQUIRED_FILES, inputs) as dest:
-        build_results(dest, PRIMARY)
-    print('Linkage sensitivity results:', current_result_dir(OUT))
+    with followup(__file__, REQUIRED_FILES, extra=[LINKAGE], root=OUT) as (dest, primary):
+        build_results(dest, primary)
 
 
 if __name__ == '__main__':

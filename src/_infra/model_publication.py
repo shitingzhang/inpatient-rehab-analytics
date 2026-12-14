@@ -94,7 +94,10 @@ def current_reference(root):
     status = json.loads((root / 'run_status.json').read_text(encoding='utf-8'))
     if status.get('status') != 'success':
         raise RuntimeError('Latest model attempt is not successful; old results are historical, not current.')
-    return _reference_from_status(root, status)
+    ref = _reference_from_status(root, status)
+    if ref['directory'] != f"runs/{status.get('attempt_id')}":
+        raise ValueError('Latest attempt does not match the selected model batch')
+    return ref
 
 
 def current_result_dir(root):
@@ -119,13 +122,10 @@ def manifest_for(batch):
 
 
 def model_inputs(script):
-    from .input_provenance import require_database
-    provenance = require_database()
-    return list(dict.fromkeys(provenance + [Path(p) for p in [
-        'data/processed/irf_analytics.db', 'data/processed/ccn_crosswalk.csv',
-        'data/raw/irf_conditions.csv', 'data/raw/pac_irf_by_provider.csv',
-        'src/irf_common.py', 'src/mode_mix_post_audit.py', 'src/strict_regression.py',
-        'src/_infra/model_publication.py', script]]))
+    # construct() checks the database receipts inside the recorded attempt.
+    from .input_provenance import DB, DB_INPUTS, DB_RECEIPT
+    return [*DB_INPUTS, DB_RECEIPT, DB, 'src/irf_common.py', 'src/mode_mix_post_audit.py',
+            'src/strict_regression.py', 'src/_infra/model_publication.py', 'src/mode_mix_io.py', script]
 
 
 def fingerprint_inputs(paths):
@@ -138,12 +138,12 @@ def fingerprint_inputs(paths):
     return result
 
 
-def require_matching_inputs(primary, inputs):
-    """Check that shared inputs match the primary run."""
-    saved = manifest_for(primary)['inputs']
-    for key, value in inputs.items():
-        if key in saved and saved[key] != value:
-            raise RuntimeError(f'Primary batch input changed: {key}; rerun step 12 first.')
+def require_matching_inputs(batch):
+    """Reject stale analyses, including follow-ups from an earlier step 12 run."""
+    saved = manifest_for(batch)['inputs']
+    for key, value in fingerprint_inputs(saved).items():
+        if saved[key] != value:
+            raise RuntimeError(f'Input changed: {key}. Rerun the analysis in {batch.parent.parent}.')
 
 
 @contextmanager

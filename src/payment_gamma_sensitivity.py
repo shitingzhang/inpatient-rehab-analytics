@@ -3,14 +3,12 @@
 Run from the project root: python src/payment_gamma_sensitivity.py
 """
 
-from pathlib import Path
-
 import numpy as np
 import statsmodels.api as sm
 from scipy.stats import t
 
 from irf_common import imp_terms
-from mode_mix_io import load_inputs, load_outcome_sample
+from mode_mix_io import followup, load_inputs, load_outcome_sample
 from mode_mix_post_audit import ADJUST, EXPOSURES, OUTCOMES, checked_fit
 
 MODEL = "A_complete_composition"
@@ -41,8 +39,8 @@ def interval(values):
     return f"{estimate:+,.0f} [{low:+,.0f}, {high:+,.0f}]"
 
 
-def main():
-    d, members, primary = load_inputs()
+def build_results(dest, batch):
+    d, members, primary = load_inputs(batch)
     sample = load_outcome_sample(d, members, MODEL, "PAY")
     ycol = OUTCOMES["PAY"]
     terms = EXPOSURES + ADJUST + imp_terms(d)
@@ -92,8 +90,7 @@ def main():
         f"Across the {len(sample):,} facilities in {g} state-level groups, Model A’s payment residuals had a long right tail "
         "and greater spread at higher fitted values. This post-results sensitivity analysis fits a Gamma model with a log "
         "link to allow proportional changes in mean standardized Medicare payment per stay, using the same positive payments, "
-        "facilities, state fixed effects and adjustment variables. "
-        "[Original residual diagnostics](model_a_diagnostics.md)",
+        "facilities, state fixed effects and adjustment variables.",
         "",
         "## Adjusted difference in dollars per stay",
         "",
@@ -116,11 +113,13 @@ def main():
         f"The Gamma fit converged in {fit.fit_history['iteration']} iterations.",
         "",
     ]
-    Path("docs/payment_gamma_sensitivity.md").write_text(
+    (dest / "payment_gamma_sensitivity.md").write_text(
         "\n".join(report), encoding="utf-8"
     )
     print("\n".join(rows))
 
 
 if __name__ == "__main__":
-    main()
+    files = ["payment_gamma_sensitivity.md"]
+    with followup(__file__, files) as (dest, batch):
+        build_results(dest, batch)

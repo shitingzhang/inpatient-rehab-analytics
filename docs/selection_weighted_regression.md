@@ -1,6 +1,6 @@
 # How much do treatment-share estimates move after reweighting the sample?
 
-Facilities with complete impairment data differ in size and setting from the broader eligible population. This post-results check refits each Model A regression with weights that match the Model B eligible population on the joint distribution of facility setting and stay-volume quartile.
+Facilities with complete impairment data differ in size and setting from the broader eligible population. We refit each Model A regression with weights that match the Model B eligible population on the joint distribution of facility setting and stay-volume quartile.
 
 ## Treatment-share estimates
 
@@ -22,6 +22,28 @@ DTC (community discharge) and RSRR (readmission) are reported in percentage poin
 | PAY | SLP share (+5 pp) | +246 [-256, +748] | +278 [-261, +817] | +32 |
 
 Both fits use the same retained facilities, adjustment variables and state fixed effects. Pointwise intervals use state-clustered CR1 standard errors and a t critical value with the number of groups minus one degrees of freedom. For the weighted fit, these intervals condition on the observed weights. The last column shows how the point estimate changes for each comparison. The original BH adjustment applies only to the primary Model A estimates.
+
+## Covariate balance
+
+We compared Model A with all facilities eligible for Model B for each outcome. The standardized mean difference (SMD) is the retained mean minus the eligible mean, divided by the population standard deviation in Model B. We used the same denominator before and after weighting. For binary indicators, the means are proportions.
+
+For the two quality outcomes, the hospital-based share rose from 60.0% to the eligible value of 64.2%. The absolute SMD for log stays fell from 0.122 to 0.020. The age difference widened slightly. Mean age was 77.31 years in the eligible sample, 77.18 in Model A and 77.11 after weighting. The absolute SMD for age rose from 0.057 to 0.090. The payment sample showed a similar pattern.
+
+The table identifies the largest absolute SMD in each set. We assessed the four therapy shares separately to see how the distribution of treatment changed with weighting.
+
+| Variables | Outcome | Largest absolute SMD before | After |
+|---|---|---:|---:|
+| Adjustment variables | DTC | 0.122 (log_stays) | 0.090 (age) |
+| Adjustment variables | RSRR | 0.122 (log_stays) | 0.090 (age) |
+| Adjustment variables | PAY | 0.125 (log_stays) | 0.086 (age) |
+| State indicators | DTC | 0.042 (state_MS) | 0.045 (state_AR) |
+| State indicators | RSRR | 0.042 (state_MS) | 0.045 (state_AR) |
+| State indicators | PAY | 0.042 (state_MS) | 0.044 (state_MS) |
+| Therapy shares | DTC | 0.040 (cotreat5) | 0.043 (slp5) |
+| Therapy shares | RSRR | 0.040 (cotreat5) | 0.043 (slp5) |
+| Therapy shares | PAY | 0.040 (group10) | 0.041 (slp5) |
+
+The [full table](../data/processed/mode_mix_post_audit/selection_balance.csv) gives signed differences and means in model units. It also shows stay counts alongside log stays. Dual eligibility, rural mailing ZIP code and group/concurrent therapy are in units of ten percentage points. The other therapy shares use five points. A blank SMD indicates no variation in the eligible sample.
 
 ## Who is represented by the weights?
 
@@ -60,8 +82,8 @@ For each outcome, stay-volume quartiles within the Model B eligible population w
 | PAY | Hospital unit | Q3 | 148 | 163 | 1.101 |
 | PAY | Hospital unit | Q4 | 33 | 33 | 1.000 |
 
-Selection can still depend on patients, facilities or volume differences within these eight groups. The excluded facilities’ impairment profiles remain unknown. The sample supports facility-level associations.
+Matching the eight stratum sizes leaves room for differences within each stratum. We cannot assess balance in impairment shares because the excluded facilities lack complete profiles.
 
 ## Reproduction
 
-Run `python src/selection_weighted_regression.py` from the repository root. [Study design and sample selection](study_design.md)
+Run `python src/selection_weighted_regression.py` from the repository root after step 12. [Study design and sample selection](study_design.md)

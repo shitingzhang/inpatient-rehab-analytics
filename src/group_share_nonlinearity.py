@@ -1,7 +1,5 @@
 """Compare linear and spline fits for the share of group or concurrent therapy."""
 
-from pathlib import Path
-
 import matplotlib
 
 matplotlib.use("Agg")
@@ -9,10 +7,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 import statsmodels.api as sm
 from scipy.stats import t
-from statsmodels.stats.multitest import multipletests
 
-from irf_common import design, imp_terms
-from mode_mix_io import load_inputs, load_outcome_sample
+from irf_common import adjusted_pvalues, design, imp_terms
+from mode_mix_io import followup, load_inputs, load_outcome_sample
 from mode_mix_post_audit import ADJUST, EXPOSURES, OUTCOMES
 
 KNOTS = np.array([0.0, 5.0, 15.0, 30.0])
@@ -74,8 +71,8 @@ def curve_vectors(grid):
     return np.vstack([low, high, high - low, basis(grid) - at[0]])
 
 
-def main():
-    cohort, members, primary = load_inputs()
+def build_results(dest, batch):
+    cohort, members, primary = load_inputs(batch)
     if not primary.model.eq(MODEL).all():
         raise ValueError("Expected Model A primary estimates")
     terms = EXPOSURES + ADJUST + imp_terms(cohort)
@@ -164,12 +161,11 @@ def main():
     fig.suptitle(
         "Adjusted difference relative to a facility at 0% group/concurrent therapy"
     )
-    figpath = Path("reports/figures/group_share_nonlinearity.png")
-    figpath.parent.mkdir(parents=True, exist_ok=True)
+    figpath = dest / "group_share_nonlinearity.png"
     fig.savefig(figpath, dpi=170, facecolor="white")
     plt.close(fig)
 
-    holm = multipletests([row[-1] for row in tests], method="holm")[1]
+    holm = adjusted_pvalues([row[-1] for row in tests], method="holm")
     rows = [
         f"| {outcome} | {n} | {g} | {fval:.3f} | {p:.4g} | {adj:.4g} |"
         for (outcome, n, g, fval, p), adj in zip(tests, holm)
@@ -200,7 +196,7 @@ def main():
         "with degrees of freedom equal to the number of state groups minus one. There is no multiple-comparison adjustment "
         "for these intervals.",
         "",
-        "![Adjusted curves, pointwise intervals, linear comparators and exposure histograms](../reports/figures/group_share_nonlinearity.png)",
+        "![Adjusted curves, pointwise intervals, linear comparators and exposure histograms](group_share_nonlinearity.png)",
         "",
         "## Exposure support",
         "",
@@ -215,11 +211,13 @@ def main():
         "Run `python src/group_share_nonlinearity.py` to reproduce the table and figure.",
         "",
     ]
-    Path("docs/group_share_nonlinearity.md").write_text(
+    (dest / "group_share_nonlinearity.md").write_text(
         "\n".join(report), encoding="utf-8"
     )
     print("\n".join(rows + effects + support))
 
 
 if __name__ == "__main__":
-    main()
+    files = ["group_share_nonlinearity.md", "group_share_nonlinearity.png"]
+    with followup(__file__, files) as (dest, batch):
+        build_results(dest, batch)

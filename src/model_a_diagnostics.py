@@ -1,7 +1,5 @@
 """Plot Model A estimates and check residuals, collinearity, and facility influence."""
 
-from pathlib import Path
-
 import matplotlib
 
 matplotlib.use("Agg")
@@ -11,10 +9,9 @@ import pandas as pd
 from scipy import stats
 
 import irf_common as legacy
-from mode_mix_io import RESULTS_DIR, load_inputs, load_outcome_sample
+from mode_mix_io import followup, load_inputs, load_outcome_sample
 from mode_mix_post_audit import ADJUST, EXPOSURES, OUTCOMES, checked_fit
 
-FIG = Path("reports/figures")
 MODEL = "A_complete_composition"
 TITLES = {
     "DTC": "Discharge to community",
@@ -35,7 +32,7 @@ LABELS = [
 BLUE = "#176373"
 
 
-def forest_plot(primary):
+def forest_plot(primary, dest):
     fig, axes = plt.subplots(1, 3, figsize=(10.8, 3.2), sharey=True, layout="constrained")
     fig.get_layout_engine().set(w_pad=0.16, h_pad=0.08)
     for ax, outcome in zip(axes, OUTCOMES):
@@ -61,7 +58,7 @@ def forest_plot(primary):
         ha="left",
         fontsize="medium",
     )
-    fig.savefig(FIG / "model_a_forest.png", dpi=200, facecolor="white")
+    fig.savefig(dest / "model_a_forest.png", dpi=200, facecolor="white")
     plt.close(fig)
 
 
@@ -94,9 +91,9 @@ def diagnostic_row(axes, outcome, fitted, resid, cook):
     influence.set(xlabel="Facility rank by Cook’s D", ylabel="Cook’s D")
 
 
-def main():
-    cohort, members, primary = load_inputs()
-    saved = pd.read_csv(RESULTS_DIR / "all_model_terms.csv").query("model == @MODEL")
+def build_results(dest, batch):
+    cohort, members, primary = load_inputs(batch)
+    saved = pd.read_csv(batch / "all_model_terms.csv").query("model == @MODEL")
     expected = pd.MultiIndex.from_product(
         [OUTCOMES, EXPOSURES], names=["outcome", "term"]
     )
@@ -157,9 +154,8 @@ def main():
             )
         diagnostic_row(axes[i], outcome, fitted, resid, cook)
 
-    FIG.mkdir(parents=True, exist_ok=True)
-    forest_plot(primary)
-    fig.savefig(FIG / "model_a_residual_influence.png", dpi=160, facecolor="white")
+    forest_plot(primary, dest)
+    fig.savefig(dest / "model_a_residual_influence.png", dpi=160, facecolor="white")
     plt.close(fig)
     vif_rows = [
         "| " + term + " | " + " | ".join(f"{vif[o][term]:.2f}" for o in OUTCOMES) + " |"
@@ -169,7 +165,7 @@ def main():
         "# Model A diagnostics",
         "",
         "Residuals and facility-level influence were examined for each Model A fit "
-        "using the same sample and covariates as the [main analysis](../README.md#results).",
+        "using the same sample and covariates as the main analysis.",
         "",
         "## Residuals and influence",
         "",
@@ -180,7 +176,7 @@ def main():
         "|---|---:|---:|---:|---:|---|---:|---:|---:|",
         *summary_rows,
         "",
-        "![Residuals, normal Q–Q plots and sorted Cook’s distances by outcome](../reports/figures/model_a_residual_influence.png)",
+        "![Residuals, normal Q–Q plots and sorted Cook’s distances by outcome](model_a_residual_influence.png)",
         "",
         "Cook’s D was computed from the full OLS design matrix and residual mean square, with a dashed line at 4/n "
         "in the right-hand panels to flag facilities for closer inspection. Facilities with leverage of one were included "
@@ -213,8 +209,10 @@ def main():
         "main analysis in `src/12_mode_mix_analysis.py`.",
         "",
     ]
-    Path("docs/model_a_diagnostics.md").write_text("\n".join(report), encoding="utf-8")
+    (dest / "model_a_diagnostics.md").write_text("\n".join(report), encoding="utf-8")
 
 
 if __name__ == "__main__":
-    main()
+    files = ["model_a_diagnostics.md", "model_a_forest.png", "model_a_residual_influence.png"]
+    with followup(__file__, files) as (dest, batch):
+        build_results(dest, batch)

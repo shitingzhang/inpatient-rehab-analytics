@@ -1,5 +1,6 @@
 """Fit the three facility-level therapy models and export adjusted estimates."""
 
+import argparse
 import json
 from pathlib import Path
 
@@ -8,9 +9,15 @@ import pandas as pd
 import statsmodels.api as sm
 
 import irf_common as legacy
+from _infra.model_publication import model_inputs, publish_batch
+from mode_mix_io import RESULTS_DIR, checked_results
 from mode_mix_post_audit import ADJUST, EXPOSURES, OUTCOMES, checked_fit, construct, source_hashes
 
-OUT = Path("data/processed/mode_mix_post_audit")
+OUTPUTS = {
+    "all_36_estimates.csv", "primary_12.csv", "all_model_terms.csv", "sample_flow.csv",
+    "retained_excluded_characteristics.csv", "statsmodels_checks.csv", "data_audit.json",
+    "model_membership_private.csv", "cohort_private.csv",
+}
 MODEL_A = "A_complete_composition"
 MODEL_B = "B_no_composition_all"
 MODEL_C = "C_no_composition_same_sample"
@@ -43,7 +50,8 @@ def build_results(dest):
             )
         base = d.dropna(subset=[y] + needed).copy()
         strict = base.dropna(subset=impairment).copy()
-        assert set(current.ccn) == set(strict.ccn)
+        if set(current.ccn) != set(strict.ccn):
+            raise ValueError(f"Sample flow disagrees with Model A for {outcome}")
         for model, s, terms in [
             (MODEL_A, strict, EXPOSURES + ADJUST + impairment),
             (MODEL_B, base, EXPOSURES + ADJUST),
@@ -61,7 +69,7 @@ def build_results(dest):
             se_error = float(
                 np.max(np.abs(tab.loc[names, "se"].to_numpy() - reference.bse))
             )
-            if not max(coefficient_error, se_error) < 1e-6:
+            if not (coefficient_error < 1e-6 and se_error < 1e-6):
                 raise RuntimeError("Independent cross-check failed")
             checks.append(
                 {
@@ -113,7 +121,8 @@ def build_results(dest):
             )
     result = pd.DataFrame(estimates)
     primary = result.model.eq(MODEL_A)
-    assert primary.sum() == 12 and len(result) == 36
+    if primary.sum() != 12 or len(result) != 36:
+        raise ValueError("Expected 12 primary estimates and 36 estimates overall")
     result["q_bh_primary_12"] = np.nan
     result.loc[primary, "q_bh_primary_12"] = legacy.adjusted_pvalues(
         result.loc[primary, "p"], method="fdr_bh"
@@ -121,7 +130,8 @@ def build_results(dest):
     membership = pd.concat(members, ignore_index=True)
     for _, sample_rows in membership.groupby("outcome"):
         ids = sample_rows.groupby("model")["ccn"].agg(set)
-        assert ids[MODEL_A] == ids[MODEL_C] and ids[MODEL_A] <= ids[MODEL_B]
+        if ids[MODEL_A] != ids[MODEL_C] or not ids[MODEL_A] <= ids[MODEL_B]:
+            raise ValueError("Models A and C must share a sample drawn from Model B")
     audit.update(
         {
             "provider_count": len(d),
@@ -172,9 +182,12 @@ def build_results(dest):
             ],
         ].to_string(index=False)
     )
-    print("Results saved to", dest)
 
 
 if __name__ == "__main__":
-    OUT.mkdir(parents=True, exist_ok=True)
-    build_results(OUT)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--show-current", action="store_true", help="Print the validated result directory")
+    if not parser.parse_args().show_current:
+        with publish_batch(RESULTS_DIR, OUTPUTS, model_inputs("src/12_mode_mix_analysis.py")) as dest:
+            build_results(dest)
+    print(checked_results())
