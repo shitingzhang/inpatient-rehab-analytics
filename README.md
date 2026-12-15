@@ -51,6 +51,8 @@ A session with two clinicians treating one patient is coded separately as co-tre
 - **Suppressed counts.** Using 1, 5 or 10 for small impairment counts gave discharge estimates of +0.90 to +0.91 points per ten-point higher group/concurrent share. [Small-count sensitivity](docs/study_design.md#how-much-does-the-small-count-assumption-matter)
 - **Sample selection.** Giving more weight to underrepresented settings and facility sizes moved the discharge estimate from +0.90 to +0.87 points. [Weighted regressions](docs/selection_weighted_regression.md) · [Covariate balance](docs/selection_weighted_regression.md#covariate-balance)
 - **Facility matching (step 13).** The two separate checks retained 910 and 937 facilities. The group/concurrent discharge estimate was +0.898 and +0.904 percentage points, compared with +0.904 in Model A. [All 36 comparison estimates](data/processed/linkage_sensitivity/all_36_comparison.csv) · [Reproduction](data/processed/README.md#facility-matching-check)
+- **Facility setting.** For a ten-point difference in group or concurrent therapy share, the discharge estimates were +1.21 points in freestanding hospitals and +0.14 in hospital units. Allowing each setting its own baseline within each state gave similar results. The gap narrowed when the slope could also vary with stay volume. [Setting comparisons and limits](docs/setting_heterogeneity.md)
+- **State influence and facility size.** Both rate estimates stayed positive when omitting one state group at a time and when weighting by Medicare stays. Among the 375 exact identifier matches, all freestanding facilities, the readmission interval included zero. [Matching, weighting and state checks](docs/model_a_robustness.md)
 - **Payment and therapy-share curves.** A Gamma regression estimated a $17 lower payment per stay for the same ten-point contrast. A separate spline analysis found little evidence of curvature for any outcome. [Payment comparison](docs/payment_gamma_sensitivity.md) · [Therapy-share curves](docs/group_share_nonlinearity.md)
 
 ## Limitations
@@ -70,7 +72,9 @@ python src/01_data_quality_cms.py
 python src/02_build_database.py
 python src/12_mode_mix_analysis.py
 python src/model_a_diagnostics.py
+python src/model_a_robustness.py
 python src/selection_weighted_regression.py
+python src/setting_heterogeneity.py
 python -m unittest discover -s tests
 ```
 

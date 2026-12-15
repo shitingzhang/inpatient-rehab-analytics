@@ -13,9 +13,10 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 import irf_common as legacy
 from _infra import input_provenance as provenance
+from model_a_robustness import linkage_samples, state_jackknife
 from mode_mix_io import load_inputs, load_outcome_sample
 from mode_mix_post_audit import (
-    IMPAIRMENT_GROUPS, checked_fit, condition_tables, construct, minute_exposures,
+    EXPOSURES, IMPAIRMENT_GROUPS, checked_fit, condition_tables, construct, minute_exposures,
 )
 
 cleaning = import_module("01_data_quality_cms")
@@ -121,6 +122,35 @@ class SourceTests(unittest.TestCase):
             ):
                 with self.assertRaisesRegex(ValueError, "CMS Conditions.*stroke"):
                     construct()
+
+
+class RobustnessTests(unittest.TestCase):
+    def test_zero_overlap_exclusion_only_applies_to_inferred_links(self):
+        sample = pd.DataFrame({
+            "ccn_source": ["000001", "00T002", "00T003"],
+            "prvdr_name": ["EAST", "CENTRAL REHAB", "EAST HOSPITAL"],
+        }, index=["000001", "000002", "000003"])
+        names = pd.Series({"00T003": "WEST HOSPITAL", "000001": "NORTH", "00T002": "CENTRAL"})
+        subsets = linkage_samples(sample, names)
+        self.assertEqual(list(subsets["exact_ccn_only"].index), ["000001"])
+        self.assertEqual(list(subsets["exclude_zero_overlap_crosswalk"].index), ["000001", "000002"])
+
+    def test_jackknife_matches_within_state_regression_including_a_singleton(self):
+        rng = np.random.default_rng(42)
+        sample = pd.DataFrame(rng.normal(size=(31, 4)), columns=EXPOSURES)
+        sample["state"] = np.repeat(list("ABCDE"), [8, 8, 7, 7, 1])
+        sample["y"] = 0.7 * sample.group10 + rng.normal(size=len(sample))
+        (original, _, _), _, _ = checked_fit(sample, "y", EXPOSURES)
+        result = state_jackknife(sample, "y", EXPOSURES, original)
+        cols = EXPOSURES + ["y"]
+        centered = sample[cols] - sample.groupby("state")[cols].transform("mean")
+        deleted = []
+        for state in "ABCDE":
+            subset = centered.loc[sample.state.ne(state)]
+            deleted.append(np.linalg.lstsq(subset[EXPOSURES], subset.y, rcond=None)[0])
+        np.testing.assert_allclose(result.se, 2 * np.std(deleted, axis=0))
+        np.testing.assert_allclose(result.min_coef, np.min(deleted, axis=0))
+        np.testing.assert_allclose(result.max_coef, np.max(deleted, axis=0))
 
 
 class ConstructionTests(unittest.TestCase):

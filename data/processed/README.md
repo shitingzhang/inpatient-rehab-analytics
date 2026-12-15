@@ -7,6 +7,8 @@
 | [`mode_mix_post_audit/`](mode_mix_post_audit/) | The 938-facility Model A study. Start with [the 12 primary estimates](mode_mix_post_audit/primary_12.csv). |
 | [Linkage sensitivity estimates](linkage_sensitivity/all_36_comparison.csv) | Step 13 refits Model A after two separate checks of uncertain facility links. |
 | [Covariate balance](mode_mix_post_audit/selection_balance.csv) | Means and standardized differences before and after selection weighting. [Interpretation](../../docs/selection_weighted_regression.md#covariate-balance) |
+| [Matching and volume](mode_mix_post_audit/linkage_and_volume.csv) · [State jackknife](mode_mix_post_audit/state_jackknife.csv) | Additional Model A checks across all four therapy shares. [Interpretation and reproduction](../../docs/model_a_robustness.md) |
+| [Setting comparisons](mode_mix_post_audit/setting_contrasts.csv) · [Exposure distributions](mode_mix_post_audit/setting_support.csv) · [Influence](mode_mix_post_audit/setting_influence.csv) | [Exploratory setting analysis](../../docs/setting_heterogeneity.md) with separate interaction tests for the three outcomes. |
 | [`linkage_audit/`](linkage_audit/) | Facility matching audit used across analyses. |
 | [Model A count audit](mode_mix_post_audit/data_audit.json) | Counts suppressed small values separately from unavailable impairment counts. |
 
@@ -14,12 +16,14 @@
 
 The links above point to published snapshots. The [reproduction commands](../../README.md#reproduce-the-analysis) leave those snapshots in place. Step 12 saves all nine files together under `mode_mix_post_audit/runs/<run_id>/`. Run `python src/12_mode_mix_analysis.py --show-current` to find the latest validated directory. Compare its `primary_12.csv` with the [public estimates](mode_mix_post_audit/primary_12.csv) by outcome and term. Small differences in floating-point values can occur across platforms.
 
-Each follow-up below prints its own directory under `mode_mix_post_audit/followups/<script name>/runs/`. The local reports and figures stay together. After a new step 12 run, rerun the follow-ups you need, including the selection script before running the output tests.
+Each follow-up below prints its own directory under `mode_mix_post_audit/followups/<script name>/runs/`. The local reports and figures stay together. After a new step 12 run, rerun the follow-ups you need, including the robustness, selection and setting scripts before running the output tests.
 
 | Command after step 12 | Local results |
 |---|---|
 | `python src/model_a_diagnostics.py` | Diagnostic report, forest plot and residual plots |
+| `python src/model_a_robustness.py` | Matching, volume and state jackknife tables |
 | `python src/selection_weighted_regression.py` | Weighted regression report and covariate balance table |
+| `python src/setting_heterogeneity.py` | Setting distributions, slope contrasts, deletion ranges and a discharge figure |
 | `python src/payment_gamma_sensitivity.py` | Payment model comparison |
 | `python src/group_share_nonlinearity.py` | Spline report and figure |
 

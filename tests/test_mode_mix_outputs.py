@@ -15,6 +15,7 @@ class OutputTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.primary = checked_results()
+        cls.robustness = checked_results(FOLLOWUPS / "model_a_robustness")
         cls.selection = checked_results(FOLLOWUPS / "selection_weighted_regression")
 
     def test_balance_uses_each_outcomes_eligible_population(self):
@@ -34,6 +35,30 @@ class OutputTests(unittest.TestCase):
             self.assertAlmostEqual(stats.loc["age", "eligible_mean"], target.age.mean())
             self.assertAlmostEqual(stats.loc["age", "eligible_sd"], target.age.std(ddof=0))
             self.assertAlmostEqual(stats.loc["unit", "smd_after"], 0)
+
+    def test_robustness_tables_cover_every_therapy_comparison(self):
+        refits = pd.read_csv(self.robustness / "linkage_and_volume.csv")
+        variants = {"exact_ccn_only", "exclude_zero_overlap_crosswalk", "stay_volume"}
+        expected = {
+            (outcome, term, variant)
+            for outcome in OUTCOMES for term in EXPOSURES
+            for variant in variants | ({"quality_measure_volume"} if outcome != "PAY" else set())
+        }
+        keys = refits.set_index(["outcome", "term", "variant"]).index
+        self.assertTrue(keys.is_unique)
+        self.assertEqual(set(keys), expected)
+        self.assertTrue(np.isfinite(refits[["coef", "se", "ci_low", "ci_high", "p"]]).all(axis=None))
+        self.assertTrue(refits.loc[refits.variant.eq("exact_ccn_only"), "hospital_units"].eq(0).all())
+
+    def test_jackknife_retains_primary_estimates_and_adjusts_separately(self):
+        keys = ["outcome", "term"]
+        primary = pd.read_csv(self.primary / "primary_12.csv").set_index(keys).sort_index()
+        state = pd.read_csv(self.robustness / "state_jackknife.csv").set_index(keys).sort_index()
+        self.assertTrue(primary.index.equals(state.index))
+        np.testing.assert_allclose(state.coef, primary.coef, atol=1e-9, rtol=0)
+        np.testing.assert_array_equal(state.clusters, primary.clusters)
+        expected = multipletests(state.p, method="fdr_bh")[1]
+        np.testing.assert_allclose(state.q_bh_jackknife_12, expected, rtol=1e-8)
 
     def test_all_estimates_disclosed_once(self):
         t = pd.read_csv(self.primary / "all_36_estimates.csv")
