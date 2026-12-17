@@ -41,6 +41,6 @@ The exports label the revised dose results as `v1.3 historical dose model`. The 
 
 ## Refresh the Model A table
 
-After the [main analysis](../README.md#reproduce-the-analysis), run `python -m src.main_analysis --show-current` from the project root. In Power BI, point the query for `primary_12.csv` to the file in the folder the command prints. Refresh the report and check the summary text against the new estimates.
+After the [main analysis](../README.md#reproduce-the-analysis), point the Power BI query to `outputs/primary_12.csv`. Refresh the report and check the summary text against the new estimates.
 
 The [published table](data/primary_12.csv) and the seven historical exports stay unchanged. The [archived workflow](../docs/historical_analyses.md#reproducing-earlier-analyses) describes how to rebuild the historical tables.

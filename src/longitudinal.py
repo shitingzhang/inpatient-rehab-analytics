@@ -5,12 +5,15 @@ import numpy as np
 import pandas as pd
 from scipy.stats import t
 
-from src._infra.results import followup, load_inputs, shared_model_a
-from src.cohort import ADJUST, EXPOSURES, OUTCOMES, imp_terms
+from src.utils import OUTPUT
+from src.cohort import (
+    ADJUST, EXPOSURES, OUTCOMES, imp_terms,
+    load_inputs, shared_model_a,
+)
 from src.regression import adjusted_pvalues, design, fit
 from src.setting_heterogeneity import check_setting
 from src.supplementary.certification_sensitivity import deleted_slopes
-from src.supplementary.period_check import ARCHIVE, PAC, check_pairs, earlier_cohort, shared_ids
+from src.supplementary.period_check import ARCHIVE, check_pairs, earlier_cohort, shared_ids
 from src.supplementary.volume_history import GENERAL, certification
 
 RATES = {key: OUTCOMES[key] for key in ("DTC", "RSRR")}
@@ -138,8 +141,8 @@ def plot(yearly, changes, path):
     fig.savefig(path, dpi=150)
 
 
-def build_results(dest, batch):
-    recent, members, primary = load_inputs(batch)
+def build_results(dest):
+    recent, members, primary = load_inputs()
     terms = EXPOSURES + ADJUST + imp_terms(recent)
     early = earlier_sample(earlier_cohort(), terms)
     late = shared_model_a(recent, members, terms)
@@ -176,7 +179,4 @@ def build_results(dest, batch):
 
 
 if __name__ == "__main__":
-    extra = [ARCHIVE, PAC, GENERAL, "src/supplementary/period_check.py", "src/setting_heterogeneity.py",
-             "src/supplementary/volume_history.py", "src/supplementary/certification_sensitivity.py"]
-    with followup(__file__, [*FILES, FIGURE, PRIVATE], extra=extra) as (dest, batch):
-        build_results(dest, batch)
+    build_results(OUTPUT)

@@ -3,14 +3,13 @@
 from contextlib import closing
 from pathlib import Path
 import sqlite3
-from tempfile import TemporaryDirectory
 
 import numpy as np
 import pandas as pd
 
-from src._infra.input_provenance import DB, SCHEMA, recorded_stage, require_closed_database
+from src.utils import DB
 
-DATA = Path(DB).parent
+DATA = DB.parent
 FLAGS = ["is_unit_ccn", "dual_suppressed", "rural_suppressed",
          "dq_flag_pct_range", "dq_flag_minutes", "dq_flag_payment"]
 IDS = {"ccn": str, "ccn_source": str, "source_id": str}
@@ -43,7 +42,7 @@ def load_tables(conn):
                        converters={flag: parse_flag for flag in FLAGS})
     wide = wide.replace([np.inf, -np.inf], np.nan)
 
-    conn.executescript(Path(SCHEMA).read_text(encoding="utf-8"))
+    conn.executescript(Path("sql/schema.sql").read_text(encoding="utf-8"))
     columns = [row[1] for row in conn.execute("PRAGMA table_info(facility)")]
     tables = {
         "facility": wide[columns],
@@ -64,12 +63,6 @@ def load_tables(conn):
 
 
 def build_database():
-    # A failed import leaves the previous database intact.
-    with recorded_stage("database") as check_sources, TemporaryDirectory(dir=DATA, prefix=".db-build-") as tmp:
-        require_closed_database(Path(DB))
-        staged = Path(tmp) / "irf.db"
-        with closing(sqlite3.connect(staged)) as conn:
-            load_tables(conn)
-        check_sources()
-        require_closed_database(Path(DB))
-        staged.replace(DB)
+    DB.unlink(missing_ok=True)
+    with closing(sqlite3.connect(DB)) as conn:
+        load_tables(conn)

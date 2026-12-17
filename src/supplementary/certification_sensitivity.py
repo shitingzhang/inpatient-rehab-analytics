@@ -6,9 +6,11 @@ import numpy as np
 import pandas as pd
 from scipy.stats import t
 
-from src._infra.model_publication import digest
-from src._infra.results import followup, load_inputs, shared_model_a
-from src.cohort import ADJUST, EXPOSURES, OUTCOMES, imp_terms
+from src.utils import OUTPUT, digest
+from src.cohort import (
+    ADJUST, EXPOSURES, OUTCOMES, imp_terms,
+    load_inputs, shared_model_a,
+)
 from src.regression import adjusted_pvalues, fit
 from src.supplementary.period_check import ARCHIVE, EXPECTED
 from src.supplementary.volume_history import GENERAL, MID, annual, certification
@@ -43,8 +45,8 @@ def date_band(dates):
                   labels=["before_fy22", "fy22", "fy23", "fy24", "after_fy24"]).astype("string").fillna("missing")
 
 
-def histories(s, batch):
-    audit = json.loads((batch / "data_audit.json").read_text(encoding="utf8"))
+def histories(s):
+    audit = json.loads((OUTPUT / "data_audit.json").read_text(encoding="utf8"))
     if digest(GENERAL) != audit["source_sha256"][GENERAL.as_posix()] or digest(ARCHIVE) != EXPECTED[ARCHIVE]:
         raise ValueError("Unexpected CMS directory files")
     if s.ccn_source.isna().any() or not s.ccn_source.is_unique:
@@ -87,11 +89,11 @@ def deleted_slopes(s, terms, states):
     return np.array(slopes)
 
 
-def build_results(dest, batch):
-    cohort, members, primary = load_inputs(batch)
+def build_results(dest):
+    cohort, members, primary = load_inputs()
     terms = EXPOSURES + ADJUST + imp_terms(cohort)
     sample = shared_model_a(cohort, members, terms)
-    samples, counts = histories(sample, batch)
+    samples, counts = histories(sample)
     results = pd.concat([refit(sample.loc[keep], terms, label) for label, keep in samples.items()])
     full = results.loc[results["sample"].eq("full")].set_index(["outcome", "term"])
     cols = ["n", "clusters", *STATS, "q_within_12"]
@@ -119,6 +121,4 @@ def build_results(dest, batch):
 
 
 if __name__ == "__main__":
-    extra = [GENERAL, ARCHIVE, MID, "src/supplementary/volume_history.py", "src/supplementary/period_check.py"]
-    with followup(__file__, FILES, extra=extra) as (dest, batch):
-        build_results(dest, batch)
+    build_results(OUTPUT)

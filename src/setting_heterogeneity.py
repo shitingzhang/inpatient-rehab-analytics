@@ -7,8 +7,11 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from src._infra.results import followup, load_inputs, shared_model_a
-from src.cohort import ADJUST, EXPOSURES, OUTCOMES, imp_terms
+from src.utils import OUTPUT
+from src.cohort import (
+    ADJUST, EXPOSURES, OUTCOMES, imp_terms,
+    load_inputs, shared_model_a,
+)
 from src.model_a_robustness import linkage_samples
 from src.regression import clustered_fit, deletion_estimates, design, holm
 from src.supplementary.check_linkage import provider_names
@@ -279,9 +282,9 @@ def plot(summary, estimates, path):
     plt.close(fig)
 
 
-def build_results(dest, batch):
+def build_results(dest):
     """Fit each outcome by setting, then check the discharge association in more detail."""
-    cohort, members, primary = load_inputs(batch)
+    cohort, members, primary = load_inputs()
     terms = EXPOSURES[1:] + ADJUST + imp_terms(cohort)
     sample = shared_model_a(cohort, members, ["group10", *terms])
     check_setting(sample)
@@ -338,9 +341,4 @@ def discharge_checks(discharge, terms, models, rows, summary):
 
 
 if __name__ == "__main__":
-    extra = [
-        "src/model_a_robustness.py", "src/supplementary/check_linkage.py",
-        "src/supplementary/group_share_nonlinearity.py",
-    ]
-    with followup(__file__, FILES, extra=extra) as (dest, batch):
-        build_results(dest, batch)
+    build_results(OUTPUT)

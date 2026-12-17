@@ -9,8 +9,11 @@ import pandas as pd
 from scipy import stats
 from statsmodels.stats.outliers_influence import variance_inflation_factor
 
-from src._infra.results import followup, load_inputs, model_a_sample
-from src.cohort import ADJUST, EXPOSURES, OUTCOMES, imp_terms
+from src.utils import OUTPUT
+from src.cohort import (
+    ADJUST, EXPOSURES, OUTCOMES, imp_terms,
+    load_inputs, model_a_sample,
+)
 from src.regression import clustered_fit, deletion_estimates, design
 
 TITLES = {
@@ -72,8 +75,8 @@ def diagnostic_row(axes, outcome, fitted, resid, cook):
     influence.set(xlabel="Facility rank by Cook’s D", ylabel="Cook’s D")
 
 
-def build_results(dest, batch):
-    cohort, members, primary = load_inputs(batch)
+def build_results(dest):
+    cohort, members, primary = load_inputs()
     terms = EXPOSURES + ADJUST + imp_terms(cohort)
     summary_rows, deletion_rows, vif = [], [], {}
     fig, axes = plt.subplots(3, 3, figsize=(11, 9.5), layout="constrained")
@@ -156,6 +159,4 @@ def write_report(dest, summary_rows, deletion_rows, vif, terms):
 
 
 if __name__ == "__main__":
-    files = ["model_a_diagnostics.md", "model_a_forest.png", "model_a_residual_influence.png"]
-    with followup(__file__, files) as (dest, batch):
-        build_results(dest, batch)
+    build_results(OUTPUT)

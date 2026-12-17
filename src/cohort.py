@@ -7,7 +7,7 @@ import sqlite3
 import numpy as np
 import pandas as pd
 
-from src._infra.input_provenance import DB, DB_RECEIPT, RAW, require_database, snapshot
+from src.utils import DB, OUTPUT
 from src.clean_data import snake
 
 MODEL_A = "A_complete_composition"
@@ -173,12 +173,6 @@ def check_groups(observed, source):
         raise ValueError(f"{source} impairment groups differ: missing {sorted(missing)}, extra {sorted(extra)}")
 
 
-def source_hashes(root):
-    # The database receipt already covers the cleaned files and the SQLite database.
-    require_database(root)
-    return snapshot(root, (*RAW, DB_RECEIPT))
-
-
 def add_impairment_shares(facilities, tables):
     # The SQL table also serves the historical queries. Replace its rounded
     # impairment percentages with the counts based on the original footnotes.
@@ -200,7 +194,6 @@ def add_impairment_shares(facilities, tables):
 def construct(root=Path("."), *, small_count=5):
     """Join the reported minutes and impairment counts to the linked facility records."""
     root = Path(root).resolve()
-    before = source_hashes(root)
     facilities = load_facility(root / DB)
     groups = facilities.filter(regex="^dx_pct_").columns.str.removeprefix("dx_pct_")
     check_groups(groups, "Database")
@@ -220,14 +213,50 @@ def construct(root=Path("."), *, small_count=5):
     pac = pd.read_csv(root / "data/raw/pac_irf_by_provider.csv", dtype=str, keep_default_na=False)
     shares = minute_exposures(pac)
     facilities = facilities.join(shares, validate="one_to_one").reset_index()
-    if source_hashes(root) != before:
-        raise RuntimeError("CMS inputs changed during cohort construction. Rerun python run.py.")
     audit = tables["audit"]
     audit.update(
-        source_sha256={name: before[name] for name in RAW},
         provider_count=len(facilities),
         providers_without_condition_record=int(facilities.condition_record_missing.sum()),
         providers_with_Not_Available=int(facilities.dx_n_unavailable_cells.gt(0).sum()),
         composition_unknown_total=int(facilities.composition_unknown.sum()),
     )
     return facilities, audit
+
+
+def load_inputs(results_dir=OUTPUT):
+    if not (results_dir / "primary_12.csv").exists():
+        raise FileNotFoundError("Run python run.py first")
+    cohort = pd.read_csv(results_dir / "cohort_private.csv", dtype={"ccn": str}, index_col="ccn")
+    members = pd.read_csv(results_dir / "model_membership_private.csv", dtype={"ccn": str})
+    primary = pd.read_csv(results_dir / "primary_12.csv", index_col=["outcome", "term"])
+    if cohort.index.hasnans or not cohort.index.is_unique:
+        raise ValueError("Each cohort row needs a unique facility identifier")
+    if not primary.index.is_unique:
+        raise ValueError("Duplicate outcome and term in the primary estimates")
+    return cohort, members, primary
+
+
+def load_outcome_sample(cohort, members, model, outcome):
+    ids = members.loc[(members.model == model) & (members.outcome == outcome), "ccn"]
+    if ids.empty or not ids.is_unique or not ids.isin(cohort.index).all():
+        raise ValueError(f"Invalid facility membership for {model}, {outcome}")
+    return cohort.loc[ids]
+
+
+def model_a_sample(cohort, members, outcome, terms):
+    """Require exactly the original complete cases before comparing another fit."""
+    sample = load_outcome_sample(cohort, members, MODEL_A, outcome)
+    eligible = cohort.dropna(subset=[OUTCOMES[outcome], "state", *terms])
+    if set(sample.index) != set(eligible.index):
+        raise ValueError(f"Model A membership changed for {outcome}")
+    return sample
+
+
+def shared_model_a(cohort, members, terms):
+    """Use one sample only if all three outcomes have the same complete cases."""
+    discharge = model_a_sample(cohort, members, "DTC", terms)
+    for outcome in ("RSRR", "PAY"):
+        sample = model_a_sample(cohort, members, outcome, terms)
+        if set(sample.index) != set(discharge.index):
+            raise ValueError(f"Model A membership differs for {outcome} and discharge")
+    return discharge

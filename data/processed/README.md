@@ -15,9 +15,9 @@
 
 ## Local runs
 
-The links above point to published snapshots. The [reproduction commands](../../README.md#reproduce-the-analysis) leave those snapshots in place. The main analysis saves all nine files together under `mode_mix_post_audit/runs/<run_id>/`. Run `python -m src.main_analysis --show-current` to find the latest validated directory. Compare its `primary_12.csv` with the [public estimates](mode_mix_post_audit/primary_12.csv) by outcome and term. Small differences in floating-point values can occur across platforms.
+The links above point to published snapshots. Follow the [reproduction steps](../../README.md#reproduce-the-analysis) and compare `outputs/primary_12.csv` with the [reference estimates](mode_mix_post_audit/primary_12.csv) by outcome and term. Floating-point results can differ slightly across package versions.
 
-Each follow-up below prints its own directory under `mode_mix_post_audit/followups/<script name>/runs/`. The local reports and figures stay together. After a new main fit, rerun the follow-ups you need, including the robustness, selection and setting scripts before running the output tests.
+Follow-ups read the main tables from `outputs/` and overwrite their own files there. If a run stops, rerun the affected command before using its results. After changing the inputs or main model, rerun the main study and the follow-ups you need. Keep this folder local because it contains facility identifiers.
 
 | Command after the main analysis | Local results |
 |---|---|
@@ -25,7 +25,7 @@ Each follow-up below prints its own directory under `mode_mix_post_audit/followu
 | `python -m src.model_a_robustness` | Matching, volume and state jackknife tables |
 | `python -m src.supplementary.selection_weighted_regression` | Weighted regression report and covariate balance table |
 | `python -m src.setting_heterogeneity` | Setting distributions, slope contrasts, model fit, deletion ranges and a discharge figure |
-| `python -m src.longitudinal` | [Annual models, first differences and figure](../../docs/longitudinal.md) for the 748 pairs. Requires the [FY 2022 utilization file and September 2024 archive](../../docs/period_check.md#reproduction). The facility-level panel remains in the ignored run directory. |
+| `python -m src.longitudinal` | [Annual models, first differences and figure](../../docs/longitudinal.md) for the 748 pairs. Requires the [FY 2022 utilization file and September 2024 archive](../../docs/period_check.md#reproduction). The facility-level panel remains in the local `outputs/` folder. |
 | `python -m src.supplementary.period_check` | [Discharge estimates](mode_mix_post_audit/period_discharge.csv) and [fit comparisons](mode_mix_post_audit/period_fit.csv) for FY 2022 and FY 2024, including [paired comparisons](../../docs/period_check.md#why-did-the-ranking-reverse) of changes in Medicare volume and therapy shares. Requires [two additional downloads](../../docs/period_check.md#reproduction). |
 | `python -m src.supplementary.certification_sensitivity` | [Model A refits by certification date](../../docs/certification_sensitivity.md) with directory counts and paired changes. Requires the [September 2024 archive and FY 2023 utilization file](../../docs/certification_sensitivity.md#reproduction). |
 | `python -m src.supplementary.volume_history` | [Four-year volume checks](../../docs/volume_history.md) with certification dates, beneficiary counts and therapy mix. Also requires the [FY 2021 and FY 2023 files](../../docs/volume_history.md#reproduction). |
@@ -33,12 +33,6 @@ Each follow-up below prints its own directory under `mode_mix_post_audit/followu
 | `python -m src.supplementary.group_share_nonlinearity` | [Spline report and figure](../../docs/group_share_nonlinearity.md) |
 
 `python -m src.supplementary.small_count_sensitivity` prints the count sensitivity estimates to the console. The linkage analysis has a [separate results directory](#facility-matching-check).
-
-### Interrupted runs
-
-During a run, `run_status.json` records an incomplete attempt. Only a successful attempt with a complete set of files and matching hashes can supply results to a subsequent analysis. An interrupted run leaves previous batches intact. A follow-up records the hash of the main run’s status file so that a later refit invalidates the earlier comparison.
-
-If a run stops, rerun that step. If the source files, cleaning code or [database schema](../../sql/schema.sql) changed, use `python run.py` to rebuild the study. After a forced shutdown, a `.writer.lock` or `.source-chain.lock` file may remain. Check that the corresponding process has stopped before removing a stale lock. Leave earlier batches and `.staging-*` directories out of the analysis. Keep these directories local because they can contain facility identifiers.
 
 ## Shared source records
 
@@ -70,10 +64,9 @@ After `python run.py`, run these commands from the project root.
 ```sh
 python -m src.supplementary.check_linkage
 python -m src.supplementary.linkage_sensitivity
-python -m src.supplementary.linkage_sensitivity --show-current
 ```
 
-Open `comparison.md` in the folder printed by the last command. Each refit starts from Model A. L1 excludes 28 flagged links. L2 excludes one link, labeled `L2_exclude_single_link` in the [public table](linkage_sensitivity/all_36_comparison.csv). Only the original 12 estimates have adjusted q-values. Both refits report unadjusted intervals and p-values.
+Open `outputs/linkage/comparison.md`. Each refit starts from Model A. L1 excludes 28 flagged links. L2 excludes one link, labeled `L2_exclude_single_link` in the [public table](linkage_sensitivity/all_36_comparison.csv). Only the original 12 estimates have adjusted q-values. Both refits report unadjusted intervals and p-values.
 
 ### Historical S9 tertile check
 

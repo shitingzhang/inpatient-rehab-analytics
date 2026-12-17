@@ -12,8 +12,6 @@ import re
 import numpy as np
 import pandas as pd
 
-from src._infra.input_provenance import recorded_stage
-
 RAW_DIR = "data/raw"
 PROCESSED_DIR = "data/processed"
 
@@ -39,11 +37,6 @@ MEASURES_KEEP = [  # QRP measure codes used downstream (see IRF_Data_Dictionary.
 
 
 def clean_facilities(year=2024):
-    with recorded_stage("clean"):
-        run_quality_pipeline(year)
-
-
-def run_quality_pipeline(year=2024):
     Path(PROCESSED_DIR).mkdir(parents=True, exist_ok=True)
     audit = Audit()
     raw = Path(RAW_DIR)

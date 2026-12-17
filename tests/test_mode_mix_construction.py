@@ -1,3 +1,4 @@
+import json
 import unittest
 from contextlib import chdir, redirect_stdout
 from io import StringIO
@@ -10,10 +11,10 @@ import pandas as pd
 
 from src import cohort, regression
 from src.regression import fit
-from src._infra import input_provenance as provenance
+from src.utils import AUDIT, check_inputs
 from src.model_a_robustness import linkage_samples, state_jackknife
-from src._infra.results import load_inputs, load_outcome_sample
 from src.cohort import (
+    load_inputs, load_outcome_sample,
     EXPOSURES, IMPAIRMENT_GROUPS, condition_tables, construct, minute_exposures,
 )
 
@@ -34,16 +35,18 @@ def fixture(values, notes=None, groups=None):
 
 class SourceTests(unittest.TestCase):
     def test_missing_downloads_list_only_absent_files(self):
+        raw = list(json.loads(AUDIT.read_text())["source_sha256"])
         with TemporaryDirectory() as folder, chdir(folder):
             Path("data/raw").mkdir(parents=True)
-            Path(provenance.RAW[0]).touch()
-            with self.assertRaises(SystemExit) as error:
-                provenance.verify_downloads()
-        message = str(error.exception)
-        self.assertNotIn(provenance.RAW[0], message)
-        for name in provenance.RAW[1:]:
-            self.assertIn(name, message)
-        self.assertIn("docs/study_design.md", message)
+            Path(raw[0]).touch()
+            with self.assertRaises(FileNotFoundError) as error:
+                check_inputs()
+            self.assertNotIn(raw[0], str(error.exception))
+            for name in raw[1:]:
+                self.assertIn(name, str(error.exception))
+                Path(name).touch()
+            with self.assertRaisesRegex(ValueError, "Wrong CMS download"):
+                check_inputs()
 
     def test_wrong_utilization_release(self):
         for field, value in [("year", "2025"), ("year_type", "CY"), ("srvc_ctgry", "SNF")]:
@@ -66,7 +69,7 @@ class SourceTests(unittest.TestCase):
             patch.object(cleaning, "PROCESSED_DIR", tmp),
             redirect_stdout(StringIO()),
         ):
-            wide = cleaning.clean_qrp(rows, cleaning.Audit(), {})
+            wide = cleaning.clean_qrp(rows, cleaning.Audit(), {"02T001": "020001"})
             long = pd.read_csv(Path(tmp) / "irf_qrp_long_clean.csv")
         return wide.iloc[0], long
 
@@ -89,37 +92,10 @@ class SourceTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "I_019_02_DTC_RS_RATE"):
                 self.clean_scores(rows)
 
-    def test_missing_receipts_stop_cohort_construction(self):
-        with TemporaryDirectory() as tmp, self.assertRaisesRegex(RuntimeError, "clean_provenance"):
-            construct(Path(tmp))
-
-    def test_replaced_sources_and_database_fail_before_model_reads(self):
-        with TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            for name in (*provenance.DB_INPUTS, provenance.DB):
-                path = root / name
-                path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_bytes(b"original")
-            with provenance.recorded_stage("clean", root):
-                pass
-            with provenance.recorded_stage("database", root):
-                pass
-            provenance.require_database(root)
-            for name in (*provenance.RAW, provenance.DB, "data/processed/ccn_crosswalk.csv"):
-                with self.subTest(name=name):
-                    path = root / name
-                    path.write_bytes(b"replacement")
-                    with self.assertRaisesRegex(RuntimeError, "changed"):
-                        construct(root)
-                    path.write_bytes(b"original")
-
     def test_stroke_required_in_database_and_conditions_file(self):
         groups = [g for g in IMPAIRMENT_GROUPS if g != "stroke"]
         data = pd.DataFrame({"ccn": ["000001"], **{"dx_pct_" + g: [10] for g in groups}})
-        with (
-            patch("src.cohort.source_hashes", return_value={}),
-            patch.object(cohort, "load_facility", return_value=data),
-        ):
+        with patch.object(cohort, "load_facility", return_value=data):
             with self.assertRaisesRegex(ValueError, "Database.*stroke"):
                 construct()
             data["dx_pct_stroke"] = 20

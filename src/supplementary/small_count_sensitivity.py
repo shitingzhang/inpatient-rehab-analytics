@@ -3,8 +3,10 @@
 import numpy as np
 import pandas as pd
 
-from src._infra.results import load_inputs, model_a_sample
-from src.cohort import ADJUST, EXPOSURES, OUTCOMES, imp_terms, construct
+from src.cohort import (
+    ADJUST, EXPOSURES, OUTCOMES, imp_terms, construct,
+    load_inputs, model_a_sample,
+)
 from src.regression import adjusted_pvalues, fit
 
 

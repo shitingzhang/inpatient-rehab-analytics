@@ -11,10 +11,11 @@ import pandas as pd
 from scipy.stats import t
 
 from src import clean_data as clean, build_database as database
-from src._infra.input_provenance import SCHEMA
-from src._infra.model_publication import digest
-from src._infra.results import followup, load_inputs, model_a_sample
-from src.cohort import ADJUST, EXPOSURES, OUTCOMES, imp_terms, construct
+from src.utils import OUTPUT, digest
+from src.cohort import (
+    ADJUST, EXPOSURES, OUTCOMES, imp_terms, construct,
+    load_inputs, model_a_sample,
+)
 from src.setting_heterogeneity import (
     added_fit, check_setting, compare_slopes, contrasts, linear_design, slope_models,
 )
@@ -38,12 +39,8 @@ def earlier_cohort():
         root = Path(tmp)
         raw = root / "data/raw"
         raw.mkdir(parents=True)
-        # The FY 2022 copy needs the same code and SQL schema as FY 2024.
-        for name in ("src/clean_data.py", "src/build_database.py",
-                     "src/_infra/input_provenance.py", SCHEMA):
-            dest = root / name
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            copyfile(name, dest)
+        (root / "sql").mkdir()
+        copyfile("sql/schema.sql", root / "sql/schema.sql")
         copyfile(PAC, raw / clean.FILES["pac"])
         with ZipFile(ARCHIVE) as archive:
             for key, title in [("general", "General_Information"), ("conditions", "Conditions"),
@@ -206,9 +203,9 @@ def reversal(early, late, terms):
     return pd.DataFrame(rows), pd.DataFrame(contributions), checks
 
 
-def compare(earlier, batch):
+def compare(earlier):
     """Compare both years in the full and matched samples, then examine the change in fit."""
-    recent, members, primary = load_inputs(batch)
+    recent, members, primary = load_inputs()
     terms = EXPOSURES[1:] + ADJUST + imp_terms(recent)
     fields = [OUTCOMES["DTC"], "state", "group10", *terms]
     samples = {
@@ -245,10 +242,7 @@ def compare(earlier, batch):
 
 
 if __name__ == "__main__":
-    extra = [PAC, ARCHIVE, "src/setting_heterogeneity.py",
-             "src/supplementary/group_share_nonlinearity.py"]
-    with followup(__file__, FILES, extra=extra) as (dest, batch):
-        tables = compare(earlier_cohort(), batch)
-        for name, table in zip(FILES, tables, strict=True):
-            table.to_csv(dest / name, index=False, float_format="%.10g", lineterminator="\n")
-        print(tables[0].query("contrast in ['pooled', 'unit_minus_free']").to_string(index=False))
+    tables = compare(earlier_cohort())
+    for name, table in zip(FILES, tables, strict=True):
+        table.to_csv(OUTPUT / name, index=False, float_format="%.10g", lineterminator="\n")
+    print(tables[0].query("contrast in ['pooled', 'unit_minus_free']").to_string(index=False))

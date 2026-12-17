@@ -1,18 +1,16 @@
-# SQL outputs: current batches and legacy snapshots
+# SQL outputs: current tables and legacy snapshots
 
-The seven tables from the historical descriptive workflow are available in the [SQL snapshot archive](https://github.com/shitingzhang/rehab-analytics/tree/14a4021262c552773a5b2c9315c5bcbbaddac9fd/data/processed/sql_outputs). The SQL script writes each new run under `data/processed/sql_outputs/runs/`.
+The seven tables from the historical descriptive workflow are available in the [SQL snapshot archive](https://github.com/shitingzhang/rehab-analytics/tree/14a4021262c552773a5b2c9315c5bcbbaddac9fd/data/processed/sql_outputs). The SQL script writes each new run under `outputs/sql/`.
 
 After `python run.py`, run the SQL queries from the project root.
 
 ```sh
 python -m sql.export_sql
-python -m sql.export_sql --show-current
-python -m sql.export_sql --show-last-successful
 ```
 
-The exporter runs [queries 01–07](../sql/analytical_queries.sql) against one read-only database snapshot. It uses the same [run checks](../data/processed/README.md#interrupted-runs) as Model A. Each successful directory contains seven CSVs and a manifest recording the input and output hashes.
+The exporter runs [queries 01–07](../sql/analytical_queries.sql) against the read-only SQLite database and writes seven CSV files.
 
-`--show-current` requires the latest attempt to have succeeded. After an interruption, `--show-last-successful` can locate an earlier complete export for inspection. Read all seven files from the same directory.
+Query 03 ranks facilities by the sum of three therapy measures recorded to one decimal place. It rounds that sum to the same precision and uses the facility identifier to order ties at quartile boundaries.
 
 ## Metric definitions
 
@@ -58,4 +56,4 @@ more decimals or breaking ties would not establish such evidence. A low valid co
 also limits the interpretation even when total-facility eligibility is met.
 
 No state/region, threshold, original mean or original rank is changed by adding
-the two count columns. Earlier batches retain their original CSV schema.
+the two count columns. Archived files retain their original CSV schema.

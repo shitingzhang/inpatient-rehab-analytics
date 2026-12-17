@@ -60,7 +60,7 @@ Differencing removes additive facility characteristics that stay fixed. Patient 
 
 Run [the main analysis](../README.md#reproduce-the-analysis) and save [the two historical downloads](period_check.md#reproduction) under their specified names. Run `python -m src.longitudinal`. The [script](../src/longitudinal.py) reconstructs the earlier cohort and verifies the FY 2024 sample and Model A results. It uses the same historical files as the discharge check. No extra utilization years are needed.
 
-The [validated local batch](../data/processed/README.md#local-runs) includes `paired_cohort_private.csv` with 1,496 rows keyed by year and facility. This file contains provider identifiers and stays in the ignored run directory. The summaries below contain no facility identifiers.
+The [local output folder](../data/processed/README.md#local-runs) includes `paired_cohort_private.csv` with 1,496 rows keyed by year and facility. This file contains provider identifiers and stays in `outputs/`. The summaries below contain no facility identifiers.
 
 [Annual models](../data/processed/mode_mix_post_audit/period_models.csv) · [First differences](../data/processed/mode_mix_post_audit/first_differences.csv) · [Observed changes](../data/processed/mode_mix_post_audit/change_support.csv) · [Paired slope differences](../data/processed/mode_mix_post_audit/slope_changes.csv)
 

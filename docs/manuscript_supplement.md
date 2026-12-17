@@ -172,7 +172,7 @@ CMS suppressed the percentage of dually eligible beneficiaries at 89 facilities 
 
 We used only public CMS aggregates. The main analysis combines FY 2024 utilization and the September 2026 facility release. The Conditions file has no observation dates by row. We cannot verify that its patient mix covers precisely the same stays as the utilization file. The two additional FY 2022 downloads are listed in the earlier period analysis. The [volume analysis](volume_history.md#reproduction) adds FY 2021 and FY 2023 utilization files. Keep each file under its documented name.
 
-Run [`python run.py`](../README.md#reproduce-the-analysis) to verify the downloads, clean the data, build the database and fit the models. The script checks all nine fits against a second implementation. Each [follow-up](../data/processed/README.md#local-runs) saves its results separately and records which primary run it used. The quality measure codes are `I_019_02_DTC_RS_RATE` and `I_017_01_PPR_PD_RSRR`.
+Run [`python run.py`](../README.md#reproduce-the-analysis) to verify the downloads, clean the data, build the database and fit the models. The script checks all nine fits against a second implementation. Each [follow-up](../data/processed/README.md#local-runs) reads the main tables from `outputs/` and saves its results in the same folder. The quality measure codes are `I_019_02_DTC_RS_RATE` and `I_017_01_PPR_PD_RSRR`.
 
 For Table 1, select the identical facility identifiers across the three Model A samples. Calculate medians within the whole sample and each setting. Multiply the scaled group share by ten and the other three scaled shares by five to recover percentages. For Table 2, use the 12 primary estimates. For Tables S1–S3, use the model comparisons, sensitivity results and earlier period estimates in the repository. For Table S3a, use the adjusted R² columns in `period_fit.csv` and multiply each partial R² by 100. Table S3b uses the gaps in `period_volume.csv` and the total change rows in `period_decomposition.csv`. Table S3c uses `volume_history.csv` and `volume_mix.csv`. Table S3d uses `period_models.csv` and `first_differences.csv`. Tables S4 and S5 use the same Model A sample. The supplement includes runnable Python code for both checks.
 
@@ -192,7 +192,7 @@ We selected studies that helped distinguish comparisons of treatment modes, time
 Run this from the project root after the main analysis. The output contains only aggregate values. The same run supplies the [setting counts](../data/processed/mode_mix_post_audit/setting_support.csv) after the setting analysis.
 
 ```python
-from src._infra.results import load_inputs
+from src.cohort import load_inputs
 
 cohort, members, _ = load_inputs()
 ids = members.loc[members.model == "A_complete_composition"].groupby("outcome").ccn.agg(set)
@@ -219,7 +219,7 @@ import numpy as np
 import pandas as pd
 import statsmodels.api as sm
 
-from src._infra.results import load_inputs
+from src.cohort import load_inputs
 
 cohort, members, primary = load_inputs()
 keys = members[members.model == "A_complete_composition"].groupby("outcome").ccn.agg(set)

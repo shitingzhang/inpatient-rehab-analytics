@@ -4,8 +4,11 @@ import numpy as np
 import pandas as pd
 from scipy.stats import t
 
-from src._infra.results import followup, load_inputs, model_a_sample
-from src.cohort import ADJUST, EXPOSURES, OUTCOMES, imp_terms
+from src.utils import OUTPUT
+from src.cohort import (
+    ADJUST, EXPOSURES, OUTCOMES, imp_terms,
+    load_inputs, model_a_sample,
+)
 from src.regression import adjusted_pvalues, fit
 from src.supplementary.check_linkage import jaccard, norm, provider_names
 
@@ -65,8 +68,8 @@ def refits(sample, names, y, terms, outcome):
         yield variant, sample, fit(sample, y, terms, weights=sample[column])
 
 
-def build_results(dest, batch):
-    cohort, members, primary = load_inputs(batch)
+def build_results(dest):
+    cohort, members, primary = load_inputs()
     terms = EXPOSURES + ADJUST + imp_terms(cohort)
     names = provider_names()
     columns = ["coef", "se", "ci_low", "ci_high", "p"]
@@ -100,6 +103,4 @@ def build_results(dest, batch):
 
 
 if __name__ == "__main__":
-    files = ["linkage_and_volume.csv", "state_jackknife.csv"]
-    with followup(__file__, files, extra=["src/supplementary/check_linkage.py"]) as (dest, batch):
-        build_results(dest, batch)
+    build_results(OUTPUT)

@@ -7,8 +7,11 @@ import numpy as np
 import statsmodels.api as sm
 from scipy.stats import t
 
-from src._infra.results import followup, load_inputs, model_a_sample
-from src.cohort import ADJUST, EXPOSURES, OUTCOMES, imp_terms
+from src.utils import OUTPUT
+from src.cohort import (
+    ADJUST, EXPOSURES, OUTCOMES, imp_terms,
+    load_inputs, model_a_sample,
+)
 from src.regression import design
 
 LABELS = {
@@ -38,8 +41,8 @@ def interval(values):
     return f"{estimate:+,.0f} [{low:+,.0f}, {high:+,.0f}]"
 
 
-def build_results(dest, batch):
-    cohort, members, primary = load_inputs(batch)
+def build_results(dest):
+    cohort, members, primary = load_inputs()
     terms = EXPOSURES + ADJUST + imp_terms(cohort)
     sample = model_a_sample(cohort, members, "PAY", terms)
     y = sample[OUTCOMES["PAY"]].to_numpy()
@@ -92,6 +95,4 @@ def write_report(dest, rows, facilities, states, iterations):
 
 
 if __name__ == "__main__":
-    files = ["payment_gamma_sensitivity.md"]
-    with followup(__file__, files) as (dest, batch):
-        build_results(dest, batch)
+    build_results(OUTPUT)

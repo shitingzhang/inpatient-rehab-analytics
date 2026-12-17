@@ -5,7 +5,6 @@ The two exclusions were specified after the main analysis and are tested
 separately against its original sample.
 """
 
-import argparse
 import hashlib
 import json
 from pathlib import Path
@@ -13,15 +12,15 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from src._infra.results import checked_results, followup, load_inputs, shared_model_a
-from src.cohort import ADJUST, EXPOSURES, OUTCOMES, imp_terms
+from src.utils import OUTPUT
+from src.cohort import (
+    ADJUST, EXPOSURES, OUTCOMES, imp_terms,
+    load_inputs, shared_model_a,
+)
 from src.regression import cross_check, fit
 
-OUT = Path('data/processed/linkage_sensitivity')
 LINKAGE = Path('data/processed/linkage_audit/linkage_check.csv')
 L1_FINGERPRINT = 'c4f6f60ce0cd92aa45df8c16b2a8ce113b89e022c144bd8a08dbaa242ae162b2'
-FILES = ["all_36_comparison.csv", "model_checks.csv", "membership_private.csv",
-         "all_model_terms.csv", "comparison.md", "verification.json"]
 
 
 def identifier_digest(identifiers):
@@ -85,8 +84,8 @@ def write_report(dest, results):
     (dest / "comparison.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def build_results(dest, primary):
-    cohort, members, saved = load_inputs(primary)
+def build_results(dest):
+    cohort, members, saved = load_inputs()
     terms = EXPOSURES + ADJUST + imp_terms(cohort)
     links = pd.read_csv(LINKAGE, dtype={"ccn": str, "ccn_source": str})
     baseline = shared_model_a(cohort, members, terms)
@@ -129,15 +128,7 @@ def build_results(dest, primary):
     (dest / "verification.json").write_text(json.dumps(verification, indent=2) + "\n", encoding="utf-8")
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument('--show-current', action='store_true', help='Print the latest successful result directory')
-    if parser.parse_args().show_current:
-        print(checked_results(OUT))
-        return
-    with followup(__file__, FILES, extra=[LINKAGE, "src/supplementary/check_linkage.py"], root=OUT) as (dest, primary):
-        build_results(dest, primary)
-
-
-if __name__ == '__main__':
-    main()
+if __name__ == "__main__":
+    dest = OUTPUT / "linkage"
+    dest.mkdir(parents=True, exist_ok=True)
+    build_results(dest)

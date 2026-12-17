@@ -8,8 +8,11 @@ import numpy as np
 import pandas as pd
 from scipy.stats import t
 
-from src._infra.results import followup, load_inputs, model_a_sample
-from src.cohort import ADJUST, EXPOSURES, OUTCOMES, imp_terms
+from src.utils import OUTPUT
+from src.cohort import (
+    ADJUST, EXPOSURES, OUTCOMES, imp_terms,
+    load_inputs, model_a_sample,
+)
 from src.regression import adjusted_pvalues, clustered_fit, design
 
 KNOTS = np.array([0.0, 5.0, 15.0, 30.0])
@@ -57,8 +60,8 @@ def curve_vectors(grid):
     return np.vstack([low, high, high - low, basis(grid) - at[0]])
 
 
-def build_results(dest, batch):
-    cohort, members, primary = load_inputs(batch)
+def build_results(dest):
+    cohort, members, primary = load_inputs()
     terms = EXPOSURES + ADJUST + imp_terms(cohort)
     tests, effects, support = [], [], []
     fig, axes = plt.subplots(2, 3, figsize=(12, 5.7), sharex="col",
@@ -154,6 +157,4 @@ def write_report(dest, tests, effects, support):
 
 
 if __name__ == "__main__":
-    files = ["group_share_nonlinearity.md", "group_share_nonlinearity.png"]
-    with followup(__file__, files) as (dest, batch):
-        build_results(dest, batch)
+    build_results(OUTPUT)

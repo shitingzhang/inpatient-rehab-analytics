@@ -3,8 +3,11 @@
 import numpy as np
 import pandas as pd
 
-from src._infra.results import followup, load_inputs, model_a_sample, load_outcome_sample
-from src.cohort import imp_terms, MODEL_B, ADJUST, EXPOSURES, OUTCOMES
+from src.utils import OUTPUT
+from src.cohort import (
+    imp_terms, MODEL_B, ADJUST, EXPOSURES, OUTCOMES,
+    load_inputs, model_a_sample, load_outcome_sample,
+)
 from src.regression import fit
 
 LABELS = {
@@ -56,8 +59,8 @@ def interval(row, factor, precision):
     )
 
 
-def build_results(dest, batch):
-    cohort, members, saved = load_inputs(batch)
+def build_results(dest):
+    cohort, members, saved = load_inputs()
     terms = EXPOSURES + ADJUST + imp_terms(cohort)
     comparisons, coverage, cells, balances = [], [], [], {}
     for outcome, y in OUTCOMES.items():
@@ -136,10 +139,7 @@ def write_report(dest, balances, comparisons, coverage, cells):
     (dest / "selection_weighted_regression.md").write_text(
         "\n".join(report), encoding="utf-8"
     )
-    print("\n".join(comparisons + coverage))
 
 
 if __name__ == "__main__":
-    files = ["selection_weighted_regression.md", "selection_balance.csv"]
-    with followup(__file__, files) as (dest, batch):
-        build_results(dest, batch)
+    build_results(OUTPUT)

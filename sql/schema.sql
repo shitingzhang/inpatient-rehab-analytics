@@ -1,4 +1,4 @@
--- Facility columns and constraints used by 02_build_database.py.
+-- Facility columns and constraints used by src/build_database.py.
 
 CREATE TABLE facility (
   ccn TEXT PRIMARY KEY NOT NULL CHECK (length(ccn) = 6),

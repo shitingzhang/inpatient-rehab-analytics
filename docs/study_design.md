@@ -17,7 +17,7 @@ The [FY 2024 version](https://data.cms.gov/provider-summary-by-type-of-service/m
 
 The [CMS release notes](https://www.cms.gov/medicare/quality/inpatient-rehabilitation-facility/irf-quality-public-reporting) date the two quality measures to October 2023 through September 2025. We use `I_019_02_DTC_RS_RATE` for community discharge and `I_017_01_PPR_PD_RSRR` for readmission. These rates include a year beyond the utilization window. [Measure periods](../data/processed/irf_measure_periods.csv)
 
-[The main workflow](../README.md#reproduce-the-analysis) checks all four files against the SHA-256 hashes in the [published count audit](../data/processed/mode_mix_post_audit/data_audit.json) before cleaning. If a hash differs, check the release date and use the original download. To check the files alone, run `python -m src._infra.input_provenance`.
+[The main workflow](../README.md#reproduce-the-analysis) checks all four files against the SHA-256 hashes in the [published count audit](../data/processed/mode_mix_post_audit/data_audit.json) before cleaning. If a hash differs, check the release date and use the original download. To check the files alone, run `python -c "from src.utils import check_inputs; check_inputs()"`.
 
 The cleaning script reads identifiers as text to preserve leading zeros. It matches exact identifiers and builds a [crosswalk](../data/processed/ccn_crosswalk.csv) for lettered hospital unit identifiers. The main analysis reconstructs the therapy shares from reported minutes and the impairment shares from the original counts and footnotes. The historical fill rule in the cleaning audit applies to the earlier dose study.
 
@@ -83,10 +83,9 @@ After `python run.py`, run this example from the project root. It uses the same 
 import pandas as pd
 import statsmodels.formula.api as smf
 
-from src._infra.results import checked_results
 from src.cohort import ADJUST, EXPOSURES, imp_terms
 
-data = pd.read_csv(checked_results() / "cohort_private.csv", dtype={"ccn": str})
+data = pd.read_csv("outputs/cohort_private.csv", dtype={"ccn": str})
 data = data.rename(columns={"i_019_02_dtc_rs_rate": "discharge"})
 predictors = EXPOSURES + ADJUST + imp_terms(data)
 sample = data.dropna(subset=["discharge", "state"] + predictors)
@@ -108,7 +107,7 @@ The sample contains 938 facilities. The coefficient on `group10` is 0.904 percen
 After [the main analysis](../README.md#reproduce-the-analysis), run this Python code from the repository root. The two volume columns come from the CMS Provider Data file.
 
 ```python
-from src._infra.results import load_inputs
+from src.cohort import load_inputs
 
 cohort, members, _ = load_inputs()
 ids = members.loc[members.model == "A_complete_composition"].groupby("outcome").ccn.agg(set)

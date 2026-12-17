@@ -55,7 +55,8 @@ ORDER BY stroke_tertile;
 -- avg_pay_per_stay is the unweighted mean of actual Medicare payment per stay;
 -- the current mode/mix regression uses the separate standardized payment field.
 WITH ranked AS (
-    SELECT *, NTILE(4) OVER (ORDER BY therapy_min_per_day) AS therapy_quartile
+    -- Each component is in tenths of a minute. Break ties by facility ID.
+    SELECT *, NTILE(4) OVER (ORDER BY ROUND(therapy_min_per_day, 1), ccn) AS therapy_quartile
     FROM facility
     WHERE therapy_min_per_day IS NOT NULL
 )

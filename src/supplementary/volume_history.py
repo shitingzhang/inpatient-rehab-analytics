@@ -5,10 +5,12 @@ from zipfile import ZipFile
 import numpy as np
 import pandas as pd
 
-from src._infra.model_publication import digest
-from src._infra.results import followup, load_inputs, load_outcome_sample
-from src.cohort import ADJUST, EXPOSURES, MODEL_A, OUTCOMES, imp_terms, minute_exposures
-from src.supplementary.period_check import ARCHIVE, PAC, check_pairs, earlier_cohort, gains, shared_ids
+from src.utils import OUTPUT, digest
+from src.cohort import (
+    ADJUST, EXPOSURES, MODEL_A, OUTCOMES, imp_terms, minute_exposures,
+    load_inputs, load_outcome_sample,
+)
+from src.supplementary.period_check import ARCHIVE, check_pairs, earlier_cohort, gains, shared_ids
 
 PRE = Path("data/raw/pac21.csv")
 MID = Path("data/raw/pac23.csv")
@@ -224,15 +226,12 @@ def plot_history(history, mix, path):
 
 
 if __name__ == "__main__":
-    extra = [ARCHIVE, PAC, GENERAL, PRE, MID, "src/supplementary/period_check.py",
-             "src/setting_heterogeneity.py", "src/supplementary/group_share_nonlinearity.py"]
-    with followup(__file__, [*FILES, FIGURE], extra=extra) as (dest, batch):
-        recent, members, _ = load_inputs(batch)
-        terms = EXPOSURES + ADJUST + imp_terms(recent)
-        a = earlier_cohort().dropna(subset=terms + ["state", OUTCOMES["DTC"]])
-        b = load_outcome_sample(recent, members, MODEL_A, "DTC")
-        ids = shared_ids(a, b)
-        tables = analyze(a.loc[ids], b.loc[ids], terms)
-        plot_history(tables[0], tables[1], dest / FIGURE)
-        for file, table in zip(FILES, tables, strict=True):
-            table.to_csv(dest / file, index=False, float_format="%.10g", lineterminator="\n")
+    recent, members, _ = load_inputs()
+    terms = EXPOSURES + ADJUST + imp_terms(recent)
+    a = earlier_cohort().dropna(subset=terms + ["state", OUTCOMES["DTC"]])
+    b = load_outcome_sample(recent, members, MODEL_A, "DTC")
+    ids = shared_ids(a, b)
+    tables = analyze(a.loc[ids], b.loc[ids], terms)
+    plot_history(tables[0], tables[1], OUTPUT / FIGURE)
+    for file, table in zip(FILES, tables, strict=True):
+        table.to_csv(OUTPUT / file, index=False, float_format="%.10g", lineterminator="\n")

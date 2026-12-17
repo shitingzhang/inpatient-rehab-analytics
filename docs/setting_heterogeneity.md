@@ -116,7 +116,7 @@ The [earlier period analysis](period_check.md) found a similar linear setting co
 
 ## Reproduction
 
-After [the main analysis](../README.md#reproduce-the-analysis), run `python -m src.setting_heterogeneity`. It checks certification codes, sample membership, the original group/concurrent coefficients and their clustered standard errors before writing a [validated local batch](../data/processed/README.md#local-runs).
+After [the main analysis](../README.md#reproduce-the-analysis), run `python -m src.setting_heterogeneity`. It checks certification codes, sample membership, the original group/concurrent coefficients and their clustered standard errors before saving [local results](../data/processed/README.md#local-runs).
 
 - [Setting distributions](../data/processed/mode_mix_post_audit/setting_support.csv) include the full and restricted volume samples. The slope weights refer to the linear comparison in each sample. Each positive share band excludes the preceding upper endpoint and includes its own.
 - [Slope estimates and contrasts](../data/processed/mode_mix_post_audit/setting_contrasts.csv) use percentage points for rates and thousands of dollars for payment. The shared-curvature rows compare 0% to 10%. The volume interaction rows use 300 stays as the reference. The two variants beginning with `state_setting` allow a separate intercept for each setting within each state. Only the three whole-sample linear differences have Holm-adjusted p-values.

@@ -102,4 +102,4 @@ class PeriodTests(unittest.TestCase):
                             "score": ["60"], "footnote": ["-"], "start_date": ["10/01/2021"],
                             "end_date": ["09/30/2024"]})
         with self.assertRaisesRegex(ValueError, "September 2023"):
-            clean.clean_qrp(qrp, clean.Audit(), {}, year=2022)
+            clean.clean_qrp(qrp, clean.Audit(), {"02T001": "020001"}, year=2022)

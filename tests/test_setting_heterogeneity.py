@@ -1,14 +1,16 @@
 """Checks for the exploratory setting analysis after the main analysis."""
 
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
 import pandas as pd
 from statsmodels.stats.multitest import multipletests
 
 from src.supplementary.group_share_nonlinearity import basis
-from src._infra.results import FOLLOWUPS, checked_results, load_inputs, load_outcome_sample
-from src.cohort import ADJUST, EXPOSURES, MODEL_A, OUTCOMES, imp_terms
+from src import setting_heterogeneity
+from src.cohort import ADJUST, EXPOSURES, MODEL_A, OUTCOMES, imp_terms, load_inputs, load_outcome_sample
 from src.regression import clustered_fit, design, fit
 from src.setting_heterogeneity import BANDS, check_setting, deletion_gains, influence, linear_design
 
@@ -16,10 +18,11 @@ from src.setting_heterogeneity import BANDS, check_setting, deletion_gains, infl
 class SettingTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        batch = checked_results(FOLLOWUPS / "setting_heterogeneity")
-        cls.rows = pd.read_csv(batch / "setting_contrasts.csv")
-        cls.comparisons = pd.read_csv(batch / "setting_fit.csv").set_index("baseline")
-        cls.summary = pd.read_csv(batch / "setting_support.csv")
+        results = Path(cls.enterClassContext(TemporaryDirectory()))
+        setting_heterogeneity.build_results(results)
+        cls.rows = pd.read_csv(results / "setting_contrasts.csv")
+        cls.comparisons = pd.read_csv(results / "setting_fit.csv").set_index("baseline")
+        cls.summary = pd.read_csv(results / "setting_support.csv")
         cohort, members, _ = load_inputs()
         cls.s = load_outcome_sample(cohort, members, MODEL_A, "DTC").copy()
 
