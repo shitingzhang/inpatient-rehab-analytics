@@ -1,20 +1,16 @@
-"""Checks for the exploratory setting analysis after step 12."""
+"""Checks for the exploratory setting analysis after the main analysis."""
 
-import sys
 import unittest
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
 from statsmodels.stats.multitest import multipletests
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from group_share_nonlinearity import MODEL, basis, clustered_fit
-from irf_common import design, imp_terms
-from mode_mix_io import FOLLOWUPS, checked_results, load_inputs, load_outcome_sample
-from mode_mix_post_audit import ADJUST, EXPOSURES, OUTCOMES
-from setting_heterogeneity import BANDS, check_setting, influence, linear_design
-from strict_regression import fit
+from src.supplementary.group_share_nonlinearity import basis
+from src._infra.results import FOLLOWUPS, checked_results, load_inputs, load_outcome_sample
+from src.cohort import ADJUST, EXPOSURES, MODEL_A, OUTCOMES, imp_terms
+from src.regression import clustered_fit, design, fit
+from src.setting_heterogeneity import BANDS, check_setting, deletion_gains, influence, linear_design
 
 
 class SettingTests(unittest.TestCase):
@@ -22,9 +18,10 @@ class SettingTests(unittest.TestCase):
     def setUpClass(cls):
         batch = checked_results(FOLLOWUPS / "setting_heterogeneity")
         cls.rows = pd.read_csv(batch / "setting_contrasts.csv")
+        cls.comparisons = pd.read_csv(batch / "setting_fit.csv").set_index("baseline")
         cls.summary = pd.read_csv(batch / "setting_support.csv")
         cohort, members, _ = load_inputs()
-        cls.s = load_outcome_sample(cohort, members, MODEL, "DTC").copy()
+        cls.s = load_outcome_sample(cohort, members, MODEL_A, "DTC").copy()
 
     def test_certification_numbers(self):
         sample = pd.DataFrame(
@@ -43,7 +40,7 @@ class SettingTests(unittest.TestCase):
         # Hospital unit as the reference makes its slope a single coefficient.
         s = self.s.assign(free_interaction=self.s.group10 * (1 - self.s.unit))
         for outcome, y in OUTCOMES.items():
-            ref, _, _ = fit(s, y, EXPOSURES + ADJUST + imp_terms(s) + ["free_interaction"])
+            ref = fit(s, y, EXPOSURES + ADJUST + imp_terms(s) + ["free_interaction"])
             main = self.rows.loc[self.rows.variant.eq("linear") & self.rows.outcome.eq(outcome)]
             main = main.set_index("contrast")
             np.testing.assert_allclose(
@@ -81,6 +78,86 @@ class SettingTests(unittest.TestCase):
             np.testing.assert_allclose(rows.loc[["freestanding", "hospital_unit"], "coef"],
                                        slopes[["free", "hospital"]], atol=1e-8)
             self.assertTrue(rows.clusters.eq(s.state.nunique()).all())
+
+    def test_four_fits_from_within_group_residuals(self):
+        s = self.s
+        x = s[EXPOSURES + ADJUST + imp_terms(s)].copy()
+        x["setting"] = s.group10 * s.unit
+        x["volume"] = s.group10 * np.log2(s.tot_epsd_stay_cnt / 300)
+        y = s[OUTCOMES["DTC"]]
+        tss = np.sum((y - y.mean()) ** 2)
+        for baseline, row in self.comparisons.iterrows():
+            keys = [s.state]
+            if baseline == "state_setting":
+                keys.append(s.unit)
+
+            within = x - x.groupby(keys).transform("mean")
+            if baseline == "state_setting":
+                within = within.drop(columns="unit")
+            yc = y - y.groupby(keys).transform("mean")
+            ssr = {}
+            for name, omit in [("common", ["setting", "volume"]), ("setting", ["volume"]),
+                               ("volume", ["setting"]), ("both", [])]:
+                z = within.drop(columns=omit)
+                beta = np.linalg.lstsq(z, yc, rcond=None)[0]
+                ssr[name] = np.sum((yc - z @ beta) ** 2)
+                df = len(s) - z.shape[1] - y.groupby(keys).ngroups
+                self.assertAlmostEqual(row["r2_" + name], 1 - ssr[name] / tss)
+                self.assertAlmostEqual(row["adj_r2_" + name], 1 - (ssr[name] / df) / (tss / (len(s) - 1)))
+            self.assertAlmostEqual(row.partial_r2_setting_after_volume, 1 - ssr["both"] / ssr["volume"])
+            self.assertAlmostEqual(row.partial_r2_volume_after_setting, 1 - ssr["both"] / ssr["setting"])
+
+    def test_paired_shift_and_precision(self):
+        rows = self.rows.query("outcome == 'DTC' and contrast == 'unit_minus_free'").set_index("variant")
+        for key, first, second in [("state", "linear", "volume_interaction"),
+                                   ("state_setting", "state_setting", "state_setting_volume")]:
+            a, b = rows.loc[first], rows.loc[second]
+            r = self.comparisons.loc[key]
+            np.testing.assert_allclose([r.gap_setting, r.gap_both, r.se_setting, r.se_both],
+                                       [a.coef, b.coef, a.se, b.se])
+            self.assertAlmostEqual(r.gap_shift, b.coef - a.coef)
+            self.assertAlmostEqual(b.ci_high - a.ci_high, r.gap_shift + r.half_width_change)
+            self.assertAlmostEqual(b.ci_low - a.ci_low, r.gap_shift - r.half_width_change)
+            v = self.rows.query("variant == @second and contrast == 'change_per_volume_doubling'").iloc[0]
+            # The paired shift is a linear contrast on the joint fit.
+            expected = sorted(r.gap_shift * np.array([v.ci_low, v.ci_high]) / v.coef)
+            np.testing.assert_allclose([r.shift_low, r.shift_high], expected, atol=1e-8)
+
+    def test_paired_interval_from_cluster_scores(self):
+        from scipy.stats import t
+
+        s = self.s
+        terms = EXPOSURES[1:] + ADJUST + imp_terms(s)
+        a = linear_design(s, terms)
+        b = np.column_stack([a, s.group10 * np.log2(s.tot_epsd_stay_cnt / 300)])
+        y = s[OUTCOMES["DTC"]].to_numpy()
+        # Difference in OLS weights applied to the same joint-model disturbances.
+        inv = np.linalg.pinv(b)
+        weight = inv[1] - np.linalg.pinv(a)[1]
+        residuals = y - b @ (inv @ y)
+        scores = pd.Series(weight * residuals, index=s.index).groupby(s.state).sum()
+        n, k = b.shape
+        g = len(scores)
+        se = np.sqrt(scores @ scores * g / (g - 1) * (n - 1) / (n - k))
+        limits = weight @ y + t.ppf([0.025, 0.975], g - 1) * se
+        r = self.comparisons.loc["state"]
+        np.testing.assert_allclose([r.shift_low, r.shift_high], limits, atol=1e-8)
+
+    def test_deletion_gains_match_separate_refits(self):
+        rng = np.random.default_rng(84)
+        states = np.repeat(np.arange(6), 8)
+        x = np.column_stack([np.eye(6)[states], rng.normal(size=len(states))])
+        interactions = rng.normal(size=(len(states), 2))
+        y = rng.normal(size=len(states))
+        for state, gain in enumerate(deletion_gains(x, interactions, y, states)):
+            keep = states != state
+            base = np.delete(x[keep], state, axis=1)
+
+            def ssr(z):
+                return np.sum((y[keep] - z @ np.linalg.lstsq(z, y[keep], rcond=None)[0]) ** 2)
+
+            a, b = [ssr(np.column_stack([base, term])) for term in interactions[keep].T]
+            self.assertAlmostEqual(gain, (a - b) / ssr(base))
 
     def test_spline_changes_from_separate_setting_bases(self):
         s = self.s

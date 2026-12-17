@@ -86,4 +86,4 @@ Matching the eight stratum sizes leaves room for differences within each stratum
 
 ## Reproduction
 
-Run `python src/selection_weighted_regression.py` from the repository root after step 12. [Study design and sample selection](study_design.md)
+Run `python -m src.supplementary.selection_weighted_regression` from the repository root after the main analysis. [Study design and sample selection](study_design.md)

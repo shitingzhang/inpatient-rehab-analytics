@@ -7,12 +7,12 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from scipy import stats
+from statsmodels.stats.outliers_influence import variance_inflation_factor
 
-import irf_common as legacy
-from mode_mix_io import followup, load_inputs, load_outcome_sample
-from mode_mix_post_audit import ADJUST, EXPOSURES, OUTCOMES, checked_fit
+from src._infra.results import followup, load_inputs, model_a_sample
+from src.cohort import ADJUST, EXPOSURES, OUTCOMES, imp_terms
+from src.regression import clustered_fit, deletion_estimates, design
 
-MODEL = "A_complete_composition"
 TITLES = {
     "DTC": "Discharge to community",
     "RSRR": "Readmission",
@@ -37,43 +37,24 @@ def forest_plot(primary, dest):
     fig.get_layout_engine().set(w_pad=0.16, h_pad=0.08)
     for ax, outcome in zip(axes, OUTCOMES):
         rows = primary.xs(outcome).loc[EXPOSURES]
-        for i, row in enumerate(rows.itertuples()):
-            ax.plot([row.ci_low, row.ci_high], [i, i], color=BLUE, lw=2)
-            ax.plot(row.coef, i, "o", color=BLUE, ms=6)
+        ax.errorbar(rows.coef, range(4), xerr=rows.ci_high - rows.coef, fmt="o", color=BLUE, lw=2)
         ax.axvline(0, color="#657481", lw=1, ls="--", zorder=0)
         ax.set(title=TITLES[outcome], xlabel=UNITS[outcome], ylim=(3.6, -0.6))
         ax.set_yticks(range(4), LABELS)
         ax.grid(axis="x", alpha=0.13)
         ax.tick_params(axis="y", length=0)
         ax.spines[["top", "right", "left"]].set_visible(False)
-    fig.suptitle(
-        "Therapy composition and facility outcomes",
-        x=0.022,
-        ha="left",
-        fontweight="bold",
-    )
-    fig.supxlabel(
-        "Points show adjusted estimates. Lines show 95% confidence intervals.   pp = percentage points.",
-        x=0.022,
-        ha="left",
-        fontsize="medium",
-    )
+    fig.suptitle("Therapy composition and facility outcomes", x=0.022, ha="left", fontweight="bold")
+    fig.supxlabel("Points show adjusted estimates. Lines show 95% confidence intervals.   pp = percentage points.",
+                  x=0.022, ha="left", fontsize="medium")
     fig.savefig(dest / "model_a_forest.png", dpi=200, facecolor="white")
     plt.close(fig)
 
 
 def within_state_vif(sample, terms):
-    centered = (
-        sample[terms] - sample.groupby("state")[terms].transform("mean")
-    ).to_numpy()
-    values = {}
-    for i, term in enumerate(terms):
-        y = centered[:, i]
-        other = np.delete(centered, i, axis=1)
-        coef = np.linalg.lstsq(other, y, rcond=None)[0]
-        resid = y - other @ coef
-        values[term] = (y @ y) / (resid @ resid)
-    return values
+    centered = sample[terms] - sample.groupby("state")[terms].transform("mean")
+    values = centered.to_numpy(float)
+    return {term: variance_inflation_factor(values, i) for i, term in enumerate(terms)}
 
 
 def diagnostic_row(axes, outcome, fitted, resid, cook):
@@ -93,16 +74,7 @@ def diagnostic_row(axes, outcome, fitted, resid, cook):
 
 def build_results(dest, batch):
     cohort, members, primary = load_inputs(batch)
-    saved = pd.read_csv(batch / "all_model_terms.csv").query("model == @MODEL")
-    expected = pd.MultiIndex.from_product(
-        [OUTCOMES, EXPOSURES], names=["outcome", "term"]
-    )
-    if (
-        set(primary.index) != set(expected)
-        or not primary.model.eq(MODEL).all()
-    ):
-        raise ValueError("Unexpected primary reporting family")
-    terms = EXPOSURES + ADJUST + legacy.imp_terms(cohort)
+    terms = EXPOSURES + ADJUST + imp_terms(cohort)
     summary_rows, deletion_rows, vif = [], [], {}
     fig, axes = plt.subplots(3, 3, figsize=(11, 9.5), layout="constrained")
     for ax, title in zip(
@@ -111,52 +83,47 @@ def build_results(dest, batch):
         ax.set_title(title, fontweight="bold")
 
     for i, (outcome, y) in enumerate(OUTCOMES.items()):
-        sample = load_outcome_sample(cohort, members, MODEL, outcome)
-        eligible = cohort.dropna(subset=[y, "state", *terms])
-        if set(sample.index) != set(eligible.index):
-            raise ValueError(f"Model A membership mismatch for {outcome}")
-        (fit, _, clusters), X, names = checked_fit(sample, y, terms)
-        original = saved.loc[saved.outcome == outcome].set_index("term")
-        if not original.index.is_unique or set(original.index) != set(names):
-            raise ValueError(f"Model A terms differ for {outcome}")
-        columns = ["coef", "se", "ci_low", "ci_high"]
-        for reference in (original, primary.xs(outcome)):
-            if not np.allclose(fit.loc[reference.index, columns], reference[columns], rtol=0, atol=1e-6):
-                raise ValueError(f"Refitted Model A estimates differ for {outcome}")
-            if not (
-                reference.n.eq(len(sample)).all()
-                and reference.clusters.eq(clusters).all()
-            ):
-                raise ValueError("Saved sample dimensions differ")
-        n, k = X.shape
-        beta = fit.loc[names, "coef"].to_numpy()
-        fitted = X @ beta
-        resid = sample[y].to_numpy() - fitted
-        pinv = np.linalg.pinv(X)
-        hat = np.sum(X * pinv.T, axis=1)
-        valid = (1 - hat) > 1e-10
-        mse = resid @ resid / (n - k)
-        cook = resid[valid] ** 2 * hat[valid] / (k * mse * (1 - hat[valid]) ** 2)
-        quartile = pd.qcut(fitted, 4, labels=False)
-        rms = [np.sqrt(np.mean(resid[quartile == j] ** 2)) for j in range(4)]
-        summary_rows.append(
-            f"| {outcome} | {n} | {clusters} | {stats.skew(resid, bias=False):.2f} | "
-            f"{stats.kurtosis(resid, bias=False):.2f} | "
-            + " / ".join(f"{x:.2f}" for x in rms)
-            + f" | {(cook > 4 / n).sum()} | {cook.max():.3f} | {(~valid).sum()} |"
-        )
+        sample = model_a_sample(cohort, members, outcome, terms)
+        X, names = design(sample, terms)
+        model = clustered_fit(sample[y], X, sample.state)
+
+        row, cook = residual_summary(outcome, sample, model)
+        summary_rows.append(row)
         vif[outcome] = within_state_vif(sample, terms)
         for term in EXPOSURES:
             j = names.index(term)
-            deleted = beta[j] - pinv[j, valid] * resid[valid] / (1 - hat[valid])
+            deleted = deletion_estimates(model, j)
             deletion_rows.append(
-                f"| {outcome} | {term} | {beta[j]:+.3f} | {deleted.min():+.3f} | {deleted.max():+.3f} |"
+                f"| {outcome} | {term} | {model.params[j]:+.3f} | {deleted.min():+.3f} | {deleted.max():+.3f} |"
             )
-        diagnostic_row(axes[i], outcome, fitted, resid, cook)
+        diagnostic_row(axes[i], outcome, model.fittedvalues, model.resid, cook)
 
     forest_plot(primary, dest)
     fig.savefig(dest / "model_a_residual_influence.png", dpi=160, facecolor="white")
     plt.close(fig)
+    write_report(dest, summary_rows, deletion_rows, vif, terms)
+
+
+def residual_summary(outcome, sample, model):
+    n = len(sample)
+    clusters = sample.state.nunique()
+    fitted, resid = model.fittedvalues, model.resid
+    influence = model.get_influence()
+    valid = 1 - influence.hat_matrix_diag > 1e-10
+    with np.errstate(divide="ignore", invalid="ignore"):
+        cook = influence.cooks_distance[0][valid]
+    quartile = pd.qcut(fitted, 4, labels=False)
+    rms = [np.sqrt(np.mean(resid[quartile == j] ** 2)) for j in range(4)]
+    row = (
+        f"| {outcome} | {n} | {clusters} | {stats.skew(resid, bias=False):.2f} | "
+        f"{stats.kurtosis(resid, bias=False):.2f} | "
+        + " / ".join(f"{x:.2f}" for x in rms)
+        + f" | {(cook > 4 / n).sum()} | {cook.max():.3f} | {(~valid).sum()} |"
+    )
+    return row, cook
+
+
+def write_report(dest, summary_rows, deletion_rows, vif, terms):
     vif_rows = [
         "| " + term + " | " + " | ".join(f"{vif[o][term]:.2f}" for o in OUTCOMES) + " |"
         for term in terms
@@ -164,49 +131,25 @@ def build_results(dest, batch):
     report = [
         "# Model A diagnostics",
         "",
-        "Residuals and facility-level influence were examined for each Model A fit "
-        "using the same sample and covariates as the main analysis.",
-        "",
-        "## Residuals and influence",
-        "",
-        "RMSE is the root mean squared residual within each quartile of fitted values, expressed in percentage points "
-        "for DTC and RSRR and in thousands of dollars per stay for PAY. Excess kurtosis is zero for a normal distribution.",
+        "RMSE is shown by quartile of fitted value. Units are percentage points for DTC and RSRR, thousands of dollars for PAY.",
         "",
         "| Outcome | Facilities | State groups | Residual skew | Excess kurtosis | RMSE Q1 / Q2 / Q3 / Q4 | Cook’s D > 4/n | Max D | Unit leverage |",
         "|---|---:|---:|---:|---:|---|---:|---:|---:|",
         *summary_rows,
         "",
-        "![Residuals, normal Q–Q plots and sorted Cook’s distances by outcome](model_a_residual_influence.png)",
+        "![Residuals, Q–Q plots and Cook’s distances](model_a_residual_influence.png)",
         "",
-        "Cook’s D was computed from the full OLS design matrix and residual mean square, with a dashed line at 4/n "
-        "in the right-hand panels to flag facilities for closer inspection. Facilities with leverage of one were included "
-        "in the reported fits. Their classical deletion diagnostics are undefined, so they are omitted from the "
-        "Cook’s D summaries and leave-one-out ranges.",
+        "Deletion ranges and Cook’s D exclude facilities with leverage equal to one.",
         "",
-        "## Single-facility deletion",
-        "",
-        "For each predictor shown, the range gives the smallest and largest estimates after omitting one facility "
-        "at a time. These estimates use the exact OLS deletion identity for facilities with leverage below one.",
-        "",
-        "| Outcome | Exposure | Full estimate | Smallest deletion estimate | Largest deletion estimate |",
+        "| Outcome | Exposure | Full estimate | Minimum after deletion | Maximum after deletion |",
         "|---|---|---:|---:|---:|",
         *deletion_rows,
         "",
-        "## Collinearity within states",
-        "",
-        "To assess collinearity after accounting for state fixed effects, each non-state predictor was centered within state "
-        "and regressed on the remaining centered predictors. The within-state VIF divides the centered predictor’s total sum "
-        "of squares by the residual sum of squares. The table lists the four therapy terms first, with OT as the "
-        "reference discipline for PT and SLP.",
+        "Variance inflation factors use within-state deviations.",
         "",
         "| Predictor | DTC VIF | RSRR VIF | PAY VIF |",
         "|---|---:|---:|---:|",
         *vif_rows,
-        "",
-        "## Reproduction",
-        "",
-        "From the repository root run `python src/model_a_diagnostics.py` after running the "
-        "main analysis in `src/12_mode_mix_analysis.py`.",
         "",
     ]
     (dest / "model_a_diagnostics.md").write_text("\n".join(report), encoding="utf-8")

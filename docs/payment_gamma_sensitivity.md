@@ -17,4 +17,4 @@ Intervals use state-clustered sandwich covariance with the CR1 correction. The f
 
 ## Reproduction
 
-Run `python src/payment_gamma_sensitivity.py` after fitting Model A. The Gamma fit converged in 15 iterations.
+Run `python -m src.supplementary.payment_gamma_sensitivity` after fitting Model A. The Gamma fit converged in 15 iterations.

@@ -1,5 +1,4 @@
 import json
-import sys
 import unittest
 from contextlib import chdir, redirect_stdout
 from io import StringIO
@@ -9,11 +8,10 @@ from tempfile import TemporaryDirectory
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from _infra.model_publication import last_successful_result_dir, publish_batch
-from mode_mix_io import FOLLOWUPS, RESULTS_DIR, checked_results, followup, load_inputs
-from mode_mix_post_audit import ADJUST, EXPOSURES
-from selection_weighted_regression import balance_table, selection_weights
+from src._infra.model_publication import last_successful_result_dir, publish_batch
+from src._infra.results import FOLLOWUPS, RESULTS_DIR, checked_results, followup, load_inputs
+from src.cohort import ADJUST, EXPOSURES
+from src.supplementary.selection_weighted_regression import balance_table, selection_weights
 
 
 class BalanceTests(unittest.TestCase):
@@ -94,15 +92,15 @@ class RunTests(unittest.TestCase):
         Path("src").mkdir()
         Path("src/check.py").touch()
         root = FOLLOWUPS / "check"
-        with followup("check.py", ["check.csv"]) as (dest, primary):
+        with followup("src/check.py", ["check.csv"]) as (dest, primary):
             self.assertEqual(primary, checked_results())
             (dest / "check.csv").touch()
         checked_results(root)
         self.publish()
         with self.assertRaisesRegex(RuntimeError, "Input changed"):
             checked_results(root)
-        with self.assertRaisesRegex(RuntimeError, "Step 12 changed"):
-            with followup("check.py", ["check.csv"]) as (dest, _):
+        with self.assertRaisesRegex(RuntimeError, "main results changed"):
+            with followup("src/check.py", ["check.csv"]) as (dest, _):
                 (dest / "check.csv").touch()
                 self.publish()
         with self.assertRaises(RuntimeError):

@@ -1,101 +1,77 @@
-# Therapy mode and discipline mix in U.S. inpatient rehabilitation
+# Therapy mix and outcomes in US inpatient rehabilitation
 
-How do facilities with a higher share of group or concurrent therapy compare on successful community discharge, potentially preventable readmission and Medicare payment? This study links four public CMS files covering 1,165 inpatient rehabilitation facilities. The primary analysis (**Model A**) uses **938 facilities** with a usable case-mix profile.
+[Paper](docs/manuscript.md) · [Supplement](docs/manuscript_supplement.md) · [Power BI preview](dashboard/README.md) · [All 12 estimates](data/processed/mode_mix_post_audit/primary_12.csv) · [Reproduce](#reproduce-the-analysis)
 
-[All 12 Model A estimates](data/processed/mode_mix_post_audit/primary_12.csv) · [View the Power BI results page](reports/figures/dashboard_therapy_mix.png) · [Reproduce the analysis](#reproduce-the-analysis)
+**Facilities with a higher share of group or concurrent therapy had higher rates of successful community discharge in both study periods.** The evidence was weaker when we followed the same 748 facilities over time.
 
 ## Results
 
-Each estimate compares facilities whose group/concurrent therapy share differs by **10 percentage points**, holding the other model variables fixed.
+The main study linked four public Medicare files. Of 1,165 facilities, **938** had the data needed for all three Model A regressions. Therapy and payment data cover fiscal year (FY) 2024. The two quality rates cover FY 2024–2025.
 
-In the 938-facility sample, the median group/concurrent therapy share was **2.07%**, and the middle half of facilities had shares between **0.04% and 13.84%**. [Distribution by share band](docs/group_share_nonlinearity.md#exposure-support)
+We compared facilities in the same state with a **10-percentage-point difference in group or concurrent therapy share**. The higher share corresponds to an equal reduction in individual therapy, holding co-treatment, discipline mix and other measured characteristics fixed. The [median group or concurrent share was 2.07%](docs/group_share_nonlinearity.md#exposure-support).
 
-| Facility outcome | Adjusted difference | 95% confidence interval |
+| Outcome | Adjusted difference | 95% confidence interval |
 |---|---:|---:|
 | Successful community discharge | +0.90 percentage points | +0.51 to +1.30 |
 | Potentially preventable readmission | +0.15 percentage points | +0.09 to +0.22 |
-| Standardized Medicare payment per stay | −$23 | −$353 to +$306 |
+| Standardized Medicare payment per stay | −23 USD | −353 to +306 USD |
 
-Both quality outcomes are CMS risk-standardized rates. Successful community discharge requires returning to the community and remaining alive without an unplanned readmission to an acute-care or long-term care hospital for 31 days after discharge. The second outcome is CMS's 30-day measure of potentially preventable hospital readmissions after discharge. [CMS measure specifications](https://www.cms.gov/medicare/quality/inpatient-rehabilitation-facility/irf-quality-reporting-measures-information)
+Only the discharge and readmission associations shown here met the 5% false discovery rate threshold across [12 tests](reports/figures/model_a_forest.png).
 
-![Adjusted associations of four therapy shares with community discharge, readmission and Medicare payment](reports/figures/model_a_forest.png)
+Successful community discharge requires returning home and surviving 31 days without an unplanned admission to an acute care or long-term care hospital. The readmission measure counts potentially preventable hospital readmissions within 30 days. At 916 of 938 facilities, the two rates covered different numbers of stays. These facility averages cannot establish a [trade-off for individual patients](docs/study_design.md#how-the-two-quality-measures-differ).
 
-The two rate associations met the Benjamini–Hochberg criterion across the 12 primary comparisons. The co-treatment estimate for readmission was smaller (+0.092 points per five-point higher share, adjusted q = 0.053). Intervals for physical therapy and speech-language pathology shares included zero for all three outcomes.
+## Did the pattern hold over time?
 
-## Power BI dashboard
+![Adjusted estimates for the full cohorts and the 748 matched facilities. The final row compares changes within those facilities.](reports/figures/longitudinal.png)
 
-The **Therapy Mode & Mix** page shows all 12 Model A estimates and their 95% confidence intervals. [Dashboard preview and data](dashboard/README.md)
+In FY 2022 (825 facilities), the discharge difference was +1.12 points. The readmission estimate (+0.08 points) was smaller than in FY 2024 and did not meet the adjusted threshold.
+
+Among the 748 matched facilities, the median absolute change in group or concurrent share was just **0.64 percentage points**. Only 21 changed by at least 10 points. A 10-point greater increase in share corresponded to a 0.72-point greater change in discharge and a 0.07-point greater change in readmission. Neither met the 5% threshold after adjustment for eight longitudinal comparisons.
+
+[Annual and longitudinal results](docs/longitudinal.md) · [Facility settings](docs/setting_heterogeneity.md) · [Selection and weighting](docs/selection_weighted_regression.md) · [Certification history](docs/certification_sensitivity.md)
 
 <a name="what-the-therapy-measures-capture"></a>
+<a name="methodological-audit--pivot"></a>
 
-## Methodological Audit & Pivot
+## Why measure shares?
 
-After reviewing the first results, I found that the dose measure mixed two recording windows and the impairment counts combined two CMS missing-data categories. Both choices affected what the regression could answer.
-
-| Decision | Historical dose models (v1.2–v1.3) | Current study (Model A) |
-|---|---|---|
-| Main therapy measure | First-two-week therapy minutes divided by covered days across the full stay. A longer stay could lower the ratio even with the same recorded minutes. | Each therapy share divides category minutes by total therapy minutes from the same recording window. |
-| Therapy categories | Group/concurrent therapy and co-treatment entered separately as covariates in the adjusted dose model. | Therapy mode and discipline shares are the main exposures. Co-treatment still has its own share. |
-| CMS impairment counts | Both `Less than 11` and `Not Available` were filled with 5. | Use 5 for suppressed counts as a working value and leave unavailable counts missing. Refits with 1 and 10 test the fill assumption. |
-| Analytic sample | Eligibility followed the earlier missing-data coding and differed by version and outcome. | Model A uses 938 facilities with calculable impairment profiles. Models B and C separate changes due to sample restriction from those due to case-mix adjustment. |
-
-[Study decisions and timing](docs/study_design.md#decisions-that-shaped-the-current-study) · [Model A count audit](data/processed/mode_mix_post_audit/data_audit.json) · [Historical results](#historical-analyses)
-
-## Methods and sensitivity analysis
-
-Each facility contributes one observation. The regressions adjust for patient mix, ownership, facility setting, stay volume and state fixed effects. Intervals use standard errors clustered across 51 state-level groups. Two comparison models show how the results move when the eligible sample or the case-mix adjustment changes. [Main analysis code](src/12_mode_mix_analysis.py) · [Model comparisons](data/processed/mode_mix_post_audit/all_36_estimates.csv)
-
-A session with two clinicians treating one patient is coded separately as co-treatment. The model uses occupational therapy as the reference for the physical therapy and speech-language pathology shares.
-
-- **Influential facilities.** Removing one facility at a time gave group/concurrent estimates of +0.86 to +1.02 points for discharge across estimable deletions. [Model diagnostics](docs/model_a_diagnostics.md)
-- **Suppressed counts.** Using 1, 5 or 10 for small impairment counts gave discharge estimates of +0.90 to +0.91 points per ten-point higher group/concurrent share. [Small-count sensitivity](docs/study_design.md#how-much-does-the-small-count-assumption-matter)
-- **Sample selection.** Giving more weight to underrepresented settings and facility sizes moved the discharge estimate from +0.90 to +0.87 points. [Weighted regressions](docs/selection_weighted_regression.md) · [Covariate balance](docs/selection_weighted_regression.md#covariate-balance)
-- **Facility matching (step 13).** The two separate checks retained 910 and 937 facilities. The group/concurrent discharge estimate was +0.898 and +0.904 percentage points, compared with +0.904 in Model A. [All 36 comparison estimates](data/processed/linkage_sensitivity/all_36_comparison.csv) · [Reproduction](data/processed/README.md#facility-matching-check)
-- **Facility setting.** For a ten-point difference in group or concurrent therapy share, the discharge estimates were +1.21 points in freestanding hospitals and +0.14 in hospital units. Allowing each setting its own baseline within each state gave similar results. The gap narrowed when the slope could also vary with stay volume. [Setting comparisons and limits](docs/setting_heterogeneity.md)
-- **State influence and facility size.** Both rate estimates stayed positive when omitting one state group at a time and when weighting by Medicare stays. Among the 375 exact identifier matches, all freestanding facilities, the readmission interval included zero. [Matching, weighting and state checks](docs/model_a_robustness.md)
-- **Payment and therapy-share curves.** A Gamma regression estimated a $17 lower payment per stay for the same ten-point contrast. A separate spline analysis found little evidence of curvature for any outcome. [Payment comparison](docs/payment_gamma_sensitivity.md) · [Therapy-share curves](docs/group_share_nonlinearity.md)
-
-## Limitations
-
-Because community discharge and readmission are reported separately at the facility level, these data cannot show whether the same patients experienced both outcomes or how an individual patient would respond to a change in treatment. The outcome and therapy reporting periods overlap only partly. Smaller hospital-based units were more likely to have missing impairment data, and referral patterns and patient severity may still account for some of the observed differences.
-
-One hypothesis for patient-level follow-up is that facilities using more group or concurrent therapy admit more patients with better baseline mobility who are more likely to return home. A second is that earlier discharge may be associated with more readmissions, which could be tested using linked records on length of stay, discharge destination and readmission.
+An audit found that the earlier dose measure divided therapy minutes recorded over two weeks by days across the full stay. I switched to shares with a common recording window and separated suppressed counts from unavailable data. These decisions followed the initial results, so the study is exploratory. [Study design and decision history](docs/study_design.md#decisions-that-shaped-the-current-study)
 
 ## Reproduce the analysis
 
-Create `data/raw/` and place the [four CMS source files](docs/study_design.md#source-files) there. Run these commands from the repository root. The workflow was tested on Windows with Python 3.14.4.
+For the **938-facility study**, download the [four CMS files](docs/study_design.md#source-files). Put them in [`data/raw/`](data/raw/) under the listed names without resaving them in a spreadsheet. Run both commands from the project root with Python 3.14.
 
 ```sh
 python -m pip install -r requirements.txt
-python src/_infra/input_provenance.py
-python src/01_data_quality_cms.py
-python src/02_build_database.py
-python src/12_mode_mix_analysis.py
-python src/model_a_diagnostics.py
-python src/model_a_robustness.py
-python src/selection_weighted_regression.py
-python src/setting_heterogeneity.py
+python run.py
+```
+
+[run.py](run.py) checks the downloads, [links facilities](src/clean_data.py), [builds the SQLite database](src/build_database.py) and fits the models. The last line gives the folder containing your `primary_12.csv`. Compare its 12 rows with the [reference estimates](data/processed/mode_mix_post_audit/primary_12.csv). To find the folder later, run `python -m src.main_analysis --show-current`.
+
+Start with [one discharge regression in pandas and statsmodels](docs/study_design.md#fit-the-discharge-model-in-pandas-and-statsmodels). For the full study, [cohort.py](src/cohort.py) constructs the therapy shares and covariates, [main_analysis.py](src/main_analysis.py) selects the samples and compares models A, B and C, and [regression.py](src/regression.py) fits the models.
+
+<details>
+<summary>Optional longitudinal analysis and tests</summary>
+
+For the **748-facility follow-up** and the figure above, add the [two historical downloads](docs/period_check.md#reproduction) and run `python -m src.longitudinal`. The facility-level panel stays in the local run directory.
+
+The tests need only the four main files. After `python run.py`, run these commands in order.
+
+```sh
+python -m src.model_a_diagnostics
+python -m src.model_a_robustness
+python -m src.supplementary.selection_weighted_regression
+python -m src.setting_heterogeneity
 python -m unittest discover -s tests
 ```
 
-The first check compares the four downloads with the published file hashes. A successful run should produce 12 primary estimates for 938 facilities each, 36 estimates across Models A–C and nine independent model checks. Each analysis prints its local output directory. Run `python src/12_mode_mix_analysis.py --show-current` to locate the validated primary results. The tables and figures linked above are published snapshots. [Local results, other sensitivity checks and interrupted runs](data/processed/README.md#local-runs)
-
-## Historical analyses
-
-<details>
-<summary>Earlier dose, screening and discharge function analyses</summary>
-
-The [historical output archive](https://github.com/shitingzhang/rehab-analytics/tree/14a4021262c552773a5b2c9315c5bcbbaddac9fd/data/processed) preserves both versions of the screening results, the dose-model diagnostics and all seven descriptive SQL tables.
-
-The [original readmission funnel plot](https://github.com/shitingzhang/rehab-analytics/blob/14a4021262c552773a5b2c9315c5bcbbaddac9fd/reports/figures/funnel_readmission.png) is also archived. Step 04 now generates the [plot aligned with the saved review flags](reports/figures/historical/readmission_rule_alignment.png).
-
-- **Dose and screening (`04` and `05`).** After steps `01` and `02`, run `python src/check_linkage.py` to prepare the linkage audit. Run `04` and `05` with `--as-planned` for the original specification and again without the flag for the revised specification. [Earlier dose results](data/processed/historical_dose_v1/analysis/dose_primary_holm.csv) · [Historical v1.3 diagnostics](docs/historical_model_diagnostics.md)
-- **Version comparison (`06`, desktop only).** `06_compare_versions.py` compares the original and revised outputs from `04` and `05`.
-- **Discharge function (`09`, 1,061 facilities per outcome).** This exploratory analysis uses the historical v1.3 model. Run `python src/09_function_outcomes.py` after `02`. [Historical function results and forest plot](docs/historical_function_outcomes.md)
-- **Speech-language therapy (`11`, 1,071 facilities).** Facilities with more patients with brain conditions reported a higher speech-language therapy share under the historical impairment coding. [Historical SLP analysis and results](docs/historical_slp_neuro_check.md)
-- **Group/concurrent therapy tertiles (`14`).** Keeping equal shares together changed one estimate's sign. All 12 comparisons retained their original 95% interval status relative to zero. [Old and revised estimates](data/processed/historical_dose_v1/s9_value_tertiles/s9_12_comparison.csv) · [Reproduction](data/processed/README.md#historical-s9-tertile-check)
+[All analyses, data requirements and interrupted runs](data/processed/README.md#local-runs)
 
 </details>
+
+<a name="historical-analyses"></a>
+
+[Results and analysis guide](data/processed/README.md) · [Earlier dose and screening work](docs/historical_analyses.md)
 
 ## Acknowledgments
 

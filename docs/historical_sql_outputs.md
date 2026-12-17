@@ -1,44 +1,18 @@
 # SQL outputs: current batches and legacy snapshots
 
-The seven tables from the historical descriptive workflow are available in the [SQL snapshot archive](https://github.com/shitingzhang/rehab-analytics/tree/14a4021262c552773a5b2c9315c5bcbbaddac9fd/data/processed/sql_outputs). Step 03 writes each new run under `data/processed/sql_outputs/runs/`.
+The seven tables from the historical descriptive workflow are available in the [SQL snapshot archive](https://github.com/shitingzhang/rehab-analytics/tree/14a4021262c552773a5b2c9315c5bcbbaddac9fd/data/processed/sql_outputs). The SQL script writes each new run under `data/processed/sql_outputs/runs/`.
 
-Run from the project root:
+After `python run.py`, run the SQL queries from the project root.
 
-```powershell
-python src/03_execute_sql.py
-python src/03_execute_sql.py --show-current
-python src/03_execute_sql.py --show-last-successful  # deliberate historical audit/recovery
+```sh
+python -m sql.export_sql
+python -m sql.export_sql --show-current
+python -m sql.export_sql --show-last-successful
 ```
 
-The second command requires the latest recorded attempt to be successful, validates the batch,
-and prints its directory. Failed/incomplete/unknown states are rejected.
-Its seven CSVs and `manifest.json` live together under `runs/<run-id>/`.
-`run_status.json` records the latest attempt and the retained `current_batch` reference.
-The third command deliberately allows the retained historical success after a failure or interruption.
-It still checks hashes/completeness and never treats failed output as successful. It is not proof
-that the latest attempt succeeded. The two reader flags are mutually exclusive.
+The exporter runs [queries 01–07](../sql/analytical_queries.sql) against one read-only database snapshot. It uses the same [run checks](../data/processed/README.md#interrupted-runs) as Model A. Each successful directory contains seven CSVs and a manifest recording the input and output hashes.
 
-Programmatic readers should call `current_result_dir()` from the step-03 module
-once per operation and read every CSV from that returned directory. The resolver
-checks the manifest and file hashes and never falls back to root-level snapshots.
-A later successful run does not overwrite the directory already selected by a reader.
-For explicit historical access use `last_successful_result_dir()`; there is no automatic fallback
-from a failed current read. Both readers reject altered or incomplete batches and root snapshots.
-Status is checked when selecting a batch, not continuously. This is not a guarantee that source
-inputs were rerun after every edit, nor a unified status across all pipeline stages.
-
-Manifests record database, SQL and exporter hashes, versions, query IDs, row counts,
-columns and output checksums. A pointer switch happens only after the full batch
-exists and validates. A failure before the switch does not publish a partial batch.
-These exports use the historical database and are not the new mode/mix model outputs.
-
-Batches and status are generated locally and ignored by Git. Reproduction creates them.
-Do not automatically choose an unreferenced batch left by an interrupted publication.
-A `.writer.lock` left by forced termination requires checking that no writer remains
-before removing the lock; the exporter does not automatically reclaim it.
-This protects ordinary failures and process interruptions, not every power-loss or
-filesystem-corruption scenario. It is not whole-project transactional publication.
-
+`--show-current` requires the latest attempt to have succeeded. After an interruption, `--show-last-successful` can locate an earlier complete export for inspection. Read all seven files from the same directory.
 
 ## Metric definitions
 

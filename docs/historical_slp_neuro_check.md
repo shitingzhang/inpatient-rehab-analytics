@@ -12,7 +12,7 @@ Step 11 uses the earlier impairment counts, which treated some unavailable count
 
 ## Reproduce
 
-From the repository root, [prepare the CMS inputs](study_design.md#source-files), run steps 01 and 02, then run:
+After steps 01 and 02 in the [archived project](historical_analyses.md#reproducing-earlier-analyses), run step 11 from that project’s root.
 
 ```sh
 python src/11_slp_neuro_check.py

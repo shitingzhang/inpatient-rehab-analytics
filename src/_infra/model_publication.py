@@ -1,53 +1,19 @@
 """Save result files together and track which run completed successfully."""
 from contextlib import contextmanager
 from datetime import datetime, timezone
-import hashlib
 import importlib.metadata
 import json
-import os
 from pathlib import Path
 import re
 import sys
 import tempfile
 import uuid
 
-
-def digest(path):
-    h = hashlib.sha256()
-    with Path(path).open('rb') as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b''):
-            h.update(block)
-    return h.hexdigest()
+from src._infra.input_provenance import DB, DB_INPUTS, DB_RECEIPT, digest, require_closed_database, write_json, writer_lock
 
 
 def now():
     return datetime.now(timezone.utc).isoformat()
-
-
-def write_status(root, value):
-    with tempfile.TemporaryDirectory(dir=root, prefix='.status-') as tmp:
-        path = Path(tmp) / 'run_status.json'
-        with path.open('w', encoding='utf-8') as stream:
-            json.dump(value, stream, indent=2)
-            stream.write('\n')
-            stream.flush()
-            os.fsync(stream.fileno())
-        os.replace(path, root / 'run_status.json')
-
-
-@contextmanager
-def writer_lock(root):
-    path = root / '.writer.lock'
-    try:
-        handle = path.open('x', encoding='utf-8')
-    except FileExistsError as exc:
-        raise RuntimeError('Model publication locked; inspect any running/interrupted writer.') from exc
-    try:
-        with handle:
-            json.dump({'pid': os.getpid(), 'started_utc': now()}, handle)
-        yield
-    finally:
-        path.unlink()
 
 
 def validate_batch(root, reference):
@@ -80,123 +46,92 @@ def validate_batch(root, reference):
     return batch
 
 
-def _reference_from_status(root, status):
-    ref = status.get('current_batch')
-    if not isinstance(ref, dict):
-        raise RuntimeError('No successful model batch; run the model first. Root snapshots are not current.')
-    validate_batch(root, ref)
-    return ref
-
-
-def current_reference(root):
-    """Select a complete batch only if the latest recorded attempt succeeded."""
+def current_result_dir(root, *, allow_previous=False):
+    """A failed run requires explicit historical access."""
     root = Path(root)
-    status = json.loads((root / 'run_status.json').read_text(encoding='utf-8'))
-    if status.get('status') != 'success':
-        raise RuntimeError('Latest model attempt is not successful; old results are historical, not current.')
-    ref = _reference_from_status(root, status)
-    if ref['directory'] != f"runs/{status.get('attempt_id')}":
-        raise ValueError('Latest attempt does not match the selected model batch')
-    return ref
-
-
-def current_result_dir(root):
-    """Return the validated directory for the current successful run."""
-    return validate_batch(root, current_reference(root))
-
-
-def last_successful_reference(root):
-    """Read the reference for the most recent completed run."""
-    root = Path(root)
-    status = json.loads((root / 'run_status.json').read_text(encoding='utf-8'))
-    return _reference_from_status(root, status)
+    status = json.loads((root / "run_status.json").read_text(encoding="utf-8"))
+    ref = status.get("current_batch")
+    if not allow_previous:
+        if status.get("status") != "success":
+            raise RuntimeError("Latest attempt did not succeed. Rerun the analysis.")
+        if not ref or ref.get("directory") != "runs/" + status["attempt_id"]:
+            raise ValueError("Latest attempt does not match the selected batch")
+    if not ref:
+        raise RuntimeError("No successful run available.")
+    return validate_batch(root, ref)
 
 
 def last_successful_result_dir(root):
-    """Locate the most recent completed run, even after a later failure."""
-    return validate_batch(root, last_successful_reference(root))
-
-
-def manifest_for(batch):
-    return json.loads((Path(batch) / 'manifest.json').read_text(encoding='utf-8'))
+    return current_result_dir(root, allow_previous=True)
 
 
 def model_inputs(script):
     # construct() checks the database receipts inside the recorded attempt.
-    from .input_provenance import DB, DB_INPUTS, DB_RECEIPT
-    return [*DB_INPUTS, DB_RECEIPT, DB, 'src/irf_common.py', 'src/mode_mix_post_audit.py',
-            'src/strict_regression.py', 'src/_infra/model_publication.py', 'src/mode_mix_io.py', script]
+    return [*DB_INPUTS, DB_RECEIPT, DB, 'src/cohort.py',
+            'src/regression.py', 'src/_infra/model_publication.py', 'src/_infra/results.py', script]
 
 
 def fingerprint_inputs(paths):
     result = {}
     for path in paths:
         path = Path(path)
-        if path.suffix == '.db' and any(Path(str(path) + s).exists() for s in ('-wal', '-shm', '-journal')):
-            raise RuntimeError('Database journal/WAL present; finish writes before fitting models.')
+        if path.suffix == '.db':
+            require_closed_database(path)
         result[path.as_posix()] = digest(path)
     return result
 
 
 def require_matching_inputs(batch):
-    """Reject stale analyses, including follow-ups from an earlier step 12 run."""
-    saved = manifest_for(batch)['inputs']
+    """Reject stale analyses, including follow-ups from an earlier main analysis."""
+    saved = json.loads((batch / 'manifest.json').read_text(encoding='utf-8'))['inputs']
     for key, value in fingerprint_inputs(saved).items():
         if saved[key] != value:
             raise RuntimeError(f'Input changed: {key}. Rerun the analysis in {batch.parent.parent}.')
 
 
+def finish_run(stage, run_id, inputs, expected):
+    """Verify all outputs before moving the folder into runs/."""
+    if {p.name for p in stage.iterdir()} != set(expected):
+        raise ValueError("Model output set differs from the required files")
+    files = [{"filename": p.name, "sha256": digest(p), "bytes": p.stat().st_size}
+             for p in sorted(stage.iterdir())]
+    packages = ("numpy", "pandas", "scipy", "statsmodels")
+    versions = {pkg: importlib.metadata.version(pkg) for pkg in packages}
+    manifest = dict(format_version=1, run_id=run_id, completed_utc=now(), inputs=inputs,
+                    files=files, environment={"python": sys.version, **versions})
+    write_json(stage / "manifest.json", manifest)
+    batch = stage.parent / "runs" / run_id
+    batch.parent.mkdir(exist_ok=True)
+    stage.rename(batch)
+    ref = {"directory": f"runs/{run_id}", "manifest_sha256": digest(batch / "manifest.json")}
+    validate_batch(batch.parent.parent, ref)
+    return ref
+
+
 @contextmanager
-def publish_batch(root, expected_files, inputs, dependencies=None):
+def publish_batch(root, expected_files, inputs):
+    """Keep the previous files, but never treat them as a new result on failure."""
     root = Path(root).resolve()
-    root.mkdir(parents=True, exist_ok=True)
-    expected = set(expected_files)
-    with writer_lock(root):
-        status_file = root / 'run_status.json'
-        old = json.loads(status_file.read_text(encoding='utf-8')) if status_file.exists() else {}
-        previous = old.get('current_batch')
-        if previous is not None:
+    path = root / "run_status.json"
+    with writer_lock(root / ".writer.lock"):
+        old = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        previous = old.get("current_batch")
+        if previous:
             validate_batch(root, previous)
-        run_id = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S_%fZ_') + uuid.uuid4().hex[:8]
-        attempt = {'format_version': 1, 'attempt_id': run_id, 'started_utc': now(), 'current_batch': previous}
-        write_status(root, {**attempt, 'status': 'incomplete'})
-        stage = None
+        run_id = uuid.uuid4().hex
+        status = dict(format_version=1, attempt_id=run_id, started_utc=now(),
+                      status="incomplete", current_batch=previous)
+        write_json(path, status)
         try:
             before = fingerprint_inputs(inputs)
-            # Keep the directory on failure, including any partial diagnostics.
-            stage = Path(tempfile.mkdtemp(dir=root, prefix='.staging-'))
+            stage = Path(tempfile.mkdtemp(dir=root, prefix=".staging-"))
             yield stage
             if fingerprint_inputs(inputs) != before:
-                raise RuntimeError('Model inputs changed during analysis')
-            if {p.name for p in stage.iterdir()} != expected:
-                raise ValueError('Model output set differs from the required complete batch')
-            files = [{'filename': p.name, 'sha256': digest(p), 'bytes': p.stat().st_size}
-                     for p in sorted(stage.iterdir())]
-            manifest = {'format_version': 1, 'run_id': run_id, 'completed_utc': now(),
-                        'inputs': before, 'dependencies': dependencies or {}, 'files': files,
-                        'environment': {'python': sys.version, **{name: importlib.metadata.version(name)
-                            for name in ('numpy', 'pandas', 'scipy', 'statsmodels')}}}
-            (stage / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
-            (root / 'runs').mkdir(exist_ok=True)
-            batch = root / 'runs' / run_id
-            os.replace(stage, batch)
-            stage = batch
-            ref = {'directory': f'runs/{run_id}', 'manifest_sha256': digest(batch / 'manifest.json')}
-            validate_batch(root, ref)
-            write_status(root, {**attempt, 'status': 'success', 'completed_utc': now(), 'current_batch': ref})
+                raise RuntimeError("Model inputs changed during analysis")
+            ref = finish_run(stage, run_id, before, expected_files)
         except BaseException as exc:
-            failure = {**attempt, 'status': 'failed', 'completed_utc': now(),
-                       'error': f'{type(exc).__name__}: {exc}'}
-            if stage is not None and stage.exists():
-                failure['unpublished_directory'] = stage.relative_to(root).as_posix()
-            try:
-                write_status(root, failure)
-            except Exception as status_error:
-                print(f'Failed to write attempt status: {status_error}; inspect output directory.', file=sys.stderr)
+            status.update(status="failed", completed_utc=now(), error=str(exc))
+            write_json(path, status)
             raise
-
-
-if __name__ == '__main__':
-    if len(sys.argv) != 2:
-        raise SystemExit('Usage: python src/_infra/model_publication.py OUTPUT_ROOT')
-    print(current_result_dir(sys.argv[1]))
+        status.update(status="success", completed_utc=now(), current_batch=ref)
+        write_json(path, status)

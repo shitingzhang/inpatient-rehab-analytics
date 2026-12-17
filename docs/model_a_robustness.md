@@ -14,7 +14,7 @@ Each row compares facilities with a 10-percentage-point higher group or concurre
 | Weight by FY 2024 Medicare stays | 938 | +1.070 [0.639, 1.502] | +0.172 [0.061, 0.282] | −100 [−276, 76] |
 | Weight by each CMS quality measure’s volume | 938 | +1.068 [0.614, 1.522] | +0.177 [0.068, 0.287] | — |
 
-**Matching.** The [step 13 checks](../data/processed/README.md#facility-matching-check) examined specific flagged links. Here, 54 of the 563 crosswalk matches had no shared name tokens after [normalization](../src/check_linkage.py). Excluding them tests sensitivity to a broader review rule. A hospital and its rehabilitation unit can have different names even when correctly linked.
+**Matching.** The [linkage checks](../data/processed/README.md#facility-matching-check) examined specific flagged links. Here, 54 of the 563 crosswalk matches had no shared name tokens after [normalization](../src/supplementary/check_linkage.py). Excluding them tests sensitivity to a broader review rule. A hospital and its rehabilitation unit can have different names even when correctly linked.
 
 All 375 direct identifier matches were freestanding and all 563 crosswalk matches were hospital-based. Restricting the analysis to direct matches therefore changes the population as well as the matching rule. The setting indicator drops out because it is constant, and 47 state groups remain. These data cannot separate linkage error from setting differences.
 
@@ -34,4 +34,4 @@ For each coefficient, the jackknife variance is the sum of squared deviations of
 
 ## Reproduction
 
-These exploratory checks followed the primary analysis. Run `python src/model_a_robustness.py` after [steps 01, 02 and 12](../README.md#reproduce-the-analysis). The [matching and volume table](../data/processed/mode_mix_post_audit/linkage_and_volume.csv) reports unadjusted p-values for all four therapy terms. The [state table](../data/processed/mode_mix_post_audit/state_jackknife.csv) gives deletion ranges and jackknife inference for all 12 estimates. Both CSVs store payment in thousands of dollars per stay, as in [Model A](../data/processed/mode_mix_post_audit/primary_12.csv).
+These exploratory checks followed the primary analysis. Run `python -m src.model_a_robustness` after [the main analysis](../README.md#reproduce-the-analysis). The [matching and volume table](../data/processed/mode_mix_post_audit/linkage_and_volume.csv) reports unadjusted p-values for all four therapy terms. The [state table](../data/processed/mode_mix_post_audit/state_jackknife.csv) gives deletion ranges and jackknife inference for all 12 estimates. Both CSVs store payment in thousands of dollars per stay, as in [Model A](../data/processed/mode_mix_post_audit/primary_12.csv).

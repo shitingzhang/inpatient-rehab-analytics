@@ -1,20 +1,29 @@
-# Power BI dashboard data
+# Therapy mix and outcomes in Power BI
 
-The **Therapy Mode & Mix** page shows the adjusted differences associated with a 10-percentage-point higher group or concurrent therapy share across 938 facilities. The charts below the summary compare all four therapy measures. The [Therapy estimate details page](../reports/figures/dashboard_therapy_details.png) gives all 12 estimates, their 95% confidence intervals and adjusted q-values. Both previews were exported from Power BI Desktop.
+[Study overview](../README.md) · [Paper](../docs/manuscript.md#adjusted-associations) · [View the estimates](data/primary_12.csv)
 
-![Therapy Mode & Mix dashboard preview](../reports/figures/dashboard_therapy_mix.png)
+These two images were exported from Power BI Desktop. The first page summarizes the FY 2024 comparisons across 938 facilities. The top row shows the adjusted differences for a 10-percentage-point higher share of group or concurrent therapy.
+
+![Therapy mix overview with adjusted differences for discharge, readmission and payment](../reports/figures/dashboard_therapy_mix.png)
+
+<details>
+<summary>View all 12 estimates, 95% confidence intervals and adjusted p values</summary>
+
+![Power BI detail page for four therapy shares and three outcomes](../reports/figures/dashboard_therapy_details.png)
+
+</details>
 
 ## Use the results in Power BI
 
-Import the CSVs in [`data/`](data/) using **Get data → Text/CSV**.
-
-### Current study table
+Import [`primary_12.csv`](data/primary_12.csv) using **Get data → Text/CSV**.
 
 | File | Contents |
 |---|---|
 | [`primary_12.csv`](data/primary_12.csv) | Twelve Model A estimates and intervals. Quality outcomes use percentage points. Standardized payment uses thousands of dollars per stay. |
 
-### Historical reference tables
+<details>
+<summary>Historical reference tables</summary>
+
 
 | File | Contents |
 |---|---|
@@ -28,14 +37,10 @@ Import the CSVs in [`data/`](data/) using **Get data → Text/CSV**.
 
 The exports label the revised dose results as `v1.3 historical dose model`. The historical dose coefficients compare facilities on the recorded-minutes-per-covered-day ratio. The current estimates compare therapy shares from the same recording window. Interpret the two sets of coefficients in their own units and sample definitions.
 
-The summary text boxes show the published model results. After a refit, refresh the charts and detail tables, then update the summary text to match the new estimates.
+</details>
 
-## Regenerate the exports
+## Refresh the Model A table
 
-After [steps 01, 02 and 12](../README.md#reproduce-the-analysis), run the following command from the repository root.
+After the [main analysis](../README.md#reproduce-the-analysis), run `python -m src.main_analysis --show-current` from the project root. In Power BI, point the query for `primary_12.csv` to the file in the folder the command prints. Refresh the report and check the summary text against the new estimates.
 
-```sh
-python src/10_dashboard_data.py
-```
-
-The script rebuilds the dashboard tables from the database, the checked-in results of steps 04, 06 and 09, and the validated local step 12 run. The [aggregate comparison table](../data/processed/historical_dose_v1/comparison/2_primary_model_all_terms.csv) is included for the historical exploratory page. After refitting the current study in step 12, rerun step 10 to update the dashboard's results table.
+The [published table](data/primary_12.csv) and the seven historical exports stay unchanged. The [archived workflow](../docs/historical_analyses.md#reproducing-earlier-analyses) describes how to rebuild the historical tables.

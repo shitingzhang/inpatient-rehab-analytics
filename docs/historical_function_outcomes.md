@@ -18,4 +18,4 @@ Therapy utilization covers FY 2024, and the function measures cover calendar yea
 
 ## Reproduce the analysis
 
-After cleaning the CMS data and building the SQLite database with steps `01` and `02`, run `python src/09_function_outcomes.py` from the repository root. The script writes [six result files](../data/processed/historical_dose_v1/function_outcomes/) and the forest plot.
+In the [archived project](historical_analyses.md#reproducing-earlier-analyses), complete steps 01 and 02, then run `python src/09_function_outcomes.py` from the repository root. The script writes [six result files](../data/processed/historical_dose_v1/function_outcomes/) and the forest plot.

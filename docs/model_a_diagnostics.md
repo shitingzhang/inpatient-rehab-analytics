@@ -66,4 +66,4 @@ To assess collinearity after accounting for state fixed effects, each non-state 
 
 ## Reproduction
 
-From the repository root run `python src/model_a_diagnostics.py` after running the main analysis in `src/12_mode_mix_analysis.py`.
+From the repository root run `python -m src.model_a_diagnostics` after `python run.py`.

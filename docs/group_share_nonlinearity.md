@@ -32,4 +32,4 @@ Adjusted facility-level differences are reported in percentage points for DTC an
 
 The curve is continuous at zero and constrained to be linear above 30%. The zero-width interval at 0% follows from using 0% as the reference. Histograms show the observed facilities in two-percentage-point bins. Sparse upper-tail data limit interpretation. The selected knots do not establish clinical thresholds.
 
-Run `python src/group_share_nonlinearity.py` to reproduce the table and figure.
+Run `python -m src.supplementary.group_share_nonlinearity` to reproduce the table and figure.

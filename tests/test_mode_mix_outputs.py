@@ -1,14 +1,15 @@
-import sys
 import unittest
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
 import pandas as pd
+import statsmodels.formula.api as smf
 from statsmodels.stats.multitest import multipletests
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from mode_mix_io import FOLLOWUPS, checked_results
-from mode_mix_post_audit import ADJUST, EXPOSURES, OUTCOMES
+from src._infra.results import FOLLOWUPS, checked_results, load_inputs, shared_model_a
+from src.cohort import ADJUST, EXPOSURES, OUTCOMES, imp_terms
+from src.supplementary import linkage_sensitivity
 
 
 class OutputTests(unittest.TestCase):
@@ -17,6 +18,28 @@ class OutputTests(unittest.TestCase):
         cls.primary = checked_results()
         cls.robustness = checked_results(FOLLOWUPS / "model_a_robustness")
         cls.selection = checked_results(FOLLOWUPS / "selection_weighted_regression")
+
+    def test_model_a_matches_a_formula_with_state_effects(self):
+        cohort, members, primary = load_inputs(self.primary)
+        terms = EXPOSURES + ADJUST + imp_terms(cohort)
+        sample = shared_model_a(cohort, members, terms)
+        predictors = " + ".join(terms) + " + C(state)"
+
+        for outcome, column in OUTCOMES.items():
+            model = smf.ols(f"{column} ~ {predictors}", data=sample)
+            result = model.fit(cov_type="cluster", cov_kwds={"groups": sample["state"]}, use_t=True)
+            expected = primary.loc[outcome].loc[EXPOSURES]
+            np.testing.assert_allclose(result.params[EXPOSURES], expected.coef, atol=1e-8, rtol=0)
+            np.testing.assert_allclose(result.bse[EXPOSURES], expected.se, atol=1e-8, rtol=0)
+
+    def test_linkage_refits_match_the_public_table(self):
+        with TemporaryDirectory() as folder:
+            linkage_sensitivity.build_results(Path(folder), self.primary)
+            actual = pd.read_csv(Path(folder) / "all_36_comparison.csv")
+        expected = pd.read_csv(linkage_sensitivity.OUT / "all_36_comparison.csv")
+        # The public table omits the identifier of the single excluded facility.
+        actual.loc[actual.variant.str.startswith("L2_"), "variant"] = "L2_exclude_single_link"
+        pd.testing.assert_frame_equal(actual, expected, atol=1e-8, rtol=0)
 
     def test_balance_uses_each_outcomes_eligible_population(self):
         table = pd.read_csv(self.selection / "selection_balance.csv")

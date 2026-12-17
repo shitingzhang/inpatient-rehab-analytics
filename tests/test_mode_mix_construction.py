@@ -1,7 +1,5 @@
-import sys
 import unittest
-from contextlib import redirect_stdout
-from importlib import import_module
+from contextlib import chdir, redirect_stdout
 from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -10,16 +8,16 @@ from unittest.mock import patch
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-import irf_common as legacy
-from _infra import input_provenance as provenance
-from model_a_robustness import linkage_samples, state_jackknife
-from mode_mix_io import load_inputs, load_outcome_sample
-from mode_mix_post_audit import (
-    EXPOSURES, IMPAIRMENT_GROUPS, checked_fit, condition_tables, construct, minute_exposures,
+from src import cohort, regression
+from src.regression import fit
+from src._infra import input_provenance as provenance
+from src.model_a_robustness import linkage_samples, state_jackknife
+from src._infra.results import load_inputs, load_outcome_sample
+from src.cohort import (
+    EXPOSURES, IMPAIRMENT_GROUPS, condition_tables, construct, minute_exposures,
 )
 
-cleaning = import_module("01_data_quality_cms")
+from src import clean_data as cleaning
 
 
 def fixture(values, notes=None, groups=None):
@@ -35,13 +33,25 @@ def fixture(values, notes=None, groups=None):
 
 
 class SourceTests(unittest.TestCase):
+    def test_missing_downloads_list_only_absent_files(self):
+        with TemporaryDirectory() as folder, chdir(folder):
+            Path("data/raw").mkdir(parents=True)
+            Path(provenance.RAW[0]).touch()
+            with self.assertRaises(SystemExit) as error:
+                provenance.verify_downloads()
+        message = str(error.exception)
+        self.assertNotIn(provenance.RAW[0], message)
+        for name in provenance.RAW[1:]:
+            self.assertIn(name, message)
+        self.assertIn("docs/study_design.md", message)
+
     def test_wrong_utilization_release(self):
         for field, value in [("year", "2025"), ("year_type", "CY"), ("srvc_ctgry", "SNF")]:
             pac = pd.DataFrame({"year": ["2024"] * 2, "year_type": "FY", "srvc_ctgry": "IRF"})
             pac.loc[1, field] = value
-            with self.subTest(field=field), patch.object(cleaning, "read_raw", return_value=pac):
+            with self.subTest(field=field):
                 with self.assertRaisesRegex(ValueError, "FY 2024"):
-                    cleaning.clean_pac(cleaning.Audit())
+                    cleaning.clean_pac(pac, cleaning.Audit())
 
     def setUp(self):
         self.qrp = pd.DataFrame({
@@ -54,10 +64,9 @@ class SourceTests(unittest.TestCase):
         with (
             TemporaryDirectory() as tmp,
             patch.object(cleaning, "PROCESSED_DIR", tmp),
-            patch.object(cleaning, "read_raw", return_value=rows.copy()),
             redirect_stdout(StringIO()),
         ):
-            wide = cleaning.clean_qrp(cleaning.Audit(), {})
+            wide = cleaning.clean_qrp(rows, cleaning.Audit(), {})
             long = pd.read_csv(Path(tmp) / "irf_qrp_long_clean.csv")
         return wide.iloc[0], long
 
@@ -108,8 +117,8 @@ class SourceTests(unittest.TestCase):
         groups = [g for g in IMPAIRMENT_GROUPS if g != "stroke"]
         data = pd.DataFrame({"ccn": ["000001"], **{"dx_pct_" + g: [10] for g in groups}})
         with (
-            patch("mode_mix_post_audit.source_hashes", return_value={}),
-            patch.object(legacy, "load_facility", return_value=data),
+            patch("src.cohort.source_hashes", return_value={}),
+            patch.object(cohort, "load_facility", return_value=data),
         ):
             with self.assertRaisesRegex(ValueError, "Database.*stroke"):
                 construct()
@@ -117,7 +126,7 @@ class SourceTests(unittest.TestCase):
             raw = fixture(["15"] * len(groups), groups=groups)
             mapping = pd.DataFrame({"source_id": ["000001"], "ccn": ["000001"]})
             with (
-                patch.object(legacy, "prepare", return_value=data),
+                patch.object(cohort, "prepare", return_value=data),
                 patch.object(pd, "read_csv", side_effect=[raw, mapping]),
             ):
                 with self.assertRaisesRegex(ValueError, "CMS Conditions.*stroke"):
@@ -140,7 +149,7 @@ class RobustnessTests(unittest.TestCase):
         sample = pd.DataFrame(rng.normal(size=(31, 4)), columns=EXPOSURES)
         sample["state"] = np.repeat(list("ABCDE"), [8, 8, 7, 7, 1])
         sample["y"] = 0.7 * sample.group10 + rng.normal(size=len(sample))
-        (original, _, _), _, _ = checked_fit(sample, "y", EXPOSURES)
+        original = fit(sample, "y", EXPOSURES)
         result = state_jackknife(sample, "y", EXPOSURES, original)
         cols = EXPOSURES + ["y"]
         centered = sample[cols] - sample.groupby("state")[cols].transform("mean")
@@ -158,8 +167,8 @@ class ConstructionTests(unittest.TestCase):
         for method in ("holm", "fdr_bh"):
             for invalid in (np.nan, np.inf, -0.1, 1.1):
                 with self.subTest(method=method, invalid=invalid), self.assertRaises(ValueError):
-                    legacy.adjusted_pvalues([0.001, 0.002, invalid], method)
-        np.testing.assert_allclose(legacy.holm([0.001, 0.002, 1]), [0.003, 0.004, 1])
+                    regression.adjusted_pvalues([0.001, 0.002, invalid], method)
+        np.testing.assert_allclose(regression.holm([0.001, 0.002, 1]), [0.003, 0.004, 1])
 
     def test_report_inputs_preserve_identifiers_and_membership_order(self):
         with TemporaryDirectory() as tmp:
@@ -205,7 +214,7 @@ class ConstructionTests(unittest.TestCase):
         self.assertTrue(t["model_pct"].isna().all(axis=None))
 
     def test_unknown_spinal_group_remains_unknown_after_merge(self):
-        groups = ["all_other_conditions"] + legacy.SPINAL
+        groups = ["all_other_conditions"] + cohort.SPINAL
         t = condition_tables(
             fixture(["100", "10", "Not Available"], ["-", "-", "2"], groups), groups
         )
@@ -271,8 +280,20 @@ class ConstructionTests(unittest.TestCase):
             }
         )
         s["y"] = 1 + 0.4 * s.a - 0.3 * s.b
-        (tab, _, _), _, _ = checked_fit(s, "y", ["a", "b"])
+        tab = fit(s, "y", ["a", "b"])
         np.testing.assert_allclose(tab.loc[["a", "b"], "coef"], [0.4, -0.3], atol=1e-10)
+
+    def test_regression_weights_follow_facility_ids(self):
+        sample = pd.DataFrame({
+            "state": ["A", "A", "A", "B", "B", "B"],
+            "x": [0, 1, 2, 0, 1, 2],
+            "y": [1, 3, 9, 1, 4, 6],
+        }, index=list("abcdef"))
+        weights = pd.Series([1, 1, 4, 1, 1, 2], index=sample.index)
+        expected = fit(sample, "y", ["x"], weights=weights)
+        shuffled = fit(sample, "y", ["x"], weights=weights.iloc[::-1])
+        pd.testing.assert_frame_equal(shuffled, expected)
+        self.assertNotAlmostEqual(expected.loc["x", "coef"], fit(sample, "y", ["x"]).loc["x", "coef"])
 
     def test_nonfinite_or_rank_deficient_design_rejected(self):
         s = pd.DataFrame(
@@ -284,10 +305,10 @@ class ConstructionTests(unittest.TestCase):
         )
         s.loc[0, "a"] = np.inf
         with self.assertRaises(ValueError):
-            checked_fit(s, "y", ["a"])
+            fit(s, "y", ["a"])
         s["a"] = 0.0
         with self.assertRaises(ValueError):
-            checked_fit(s, "y", ["a"])
+            fit(s, "y", ["a"])
 
 
 if __name__ == "__main__":

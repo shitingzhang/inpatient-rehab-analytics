@@ -1,6 +1,6 @@
 # Does the association with community discharge differ by facility setting?
 
-For a 10-point difference in the share of group or concurrent therapy, the adjusted community discharge rate differed by **+1.21 percentage points in freestanding hospitals** and **+0.14 in hospital units**. The difference between slopes was similar when we allowed each setting to have its own baseline discharge rate in each state. It narrowed when we also let the slope vary with Medicare stay volume.
+For a 10-point difference in the share of group or concurrent therapy, the adjusted community discharge rate differed by **+1.21 percentage points in freestanding hospitals** and **+0.14 in hospital units**. The difference between slopes was similar when we allowed each setting to have its own baseline discharge rate in each state. The estimated gap narrowed when we also let the slope vary with Medicare stay volume. The two interactions added little to overall model fit, and their relative contributions differed across periods.
 
 This exploratory analysis followed [Model A](../README.md#results) and the [facility matching checks](model_a_robustness.md). The original estimates for 938 facilities and their 12-test adjustment remain unchanged.
 
@@ -63,6 +63,31 @@ Slopes use percentage points per 10-point higher therapy share. Rows with a volu
 
 Of 47 state groups with freestanding hospitals, 37 had variation in their therapy shares. The corresponding count for hospital units was 42 of 49. The slopes therefore draw on a different set of comparisons in each setting. Both models that allow the slope to vary with volume give intervals spanning zero for the setting difference. Referral patterns and baseline patient function remain possible explanations that these files cannot resolve.
 
+## Which interaction improves fit more?
+
+We compared four models on the same 938 facilities. Every model adjusts for setting and log stays. Only the interaction terms change. The first two columns use the original state fixed effects. The last two allow a different baseline for each setting within each state.
+
+| Therapy slope varies by | R² | Adjusted R² | R², separate baselines | Adjusted R², separate baselines |
+|---|---:|---:|---:|---:|
+| Neither (common slope) | 0.30915 | 0.25165 | 0.35050 | 0.25873 |
+| Setting | 0.31472 | 0.25682 | 0.35617 | 0.26431 |
+| Log stays | 0.31648 | 0.25873 | 0.35773 | 0.26609 |
+| Both | 0.31713 | 0.25858 | 0.35856 | 0.26614 |
+
+With separate baselines, adding the volume interaction after setting reduced the remaining sum of squared errors by **0.371%**. Adding setting after volume reduced it by **0.129%**. These are partial R² values, each relative to its own reduced model. With the original state effects, the corresponding reductions were 0.353% and 0.096%. For either baseline, adjusted R² differed by less than 0.0002 between the volume-only and joint interaction models.
+
+The interaction terms overlap. After removing the common predictors, their correlation was −0.62 with separate baselines and −0.64 with the original state effects. This makes their individual contributions harder to distinguish. The volume interaction improved in-sample fit slightly more in FY 2024 in all 51 single-state deletions under either baseline. [FY 2022 showed the opposite ordering](period_check.md#which-interaction-improved-fit-in-each-period). These comparisons do not measure performance in new facilities or establish why slopes differ.
+
+## Why did the interval cross zero?
+
+With separate baselines, the gap moved from −1.154 to −0.562 pp. Its state-clustered standard error increased from 0.369 to 0.400 pp (8.4%). The upper endpoint of the 95% interval rose from −0.413 to +0.242 pp. The point estimate moved by **+0.592 pp** and the interval half-width increased by **0.062 pp**. Values are rounded independently. Holding the original half-width fixed would still put the upper endpoint above zero. Widening alone would leave it below zero.
+
+With the original state effects, the gap moved by +0.594 pp and the half-width increased by 0.121 pp. The standard error rose from 0.359 to 0.419 pp. The same pattern holds in both comparisons. Standard errors affect interval width, while the fitted coefficients determine the gap.
+
+The paired change in the gap was **+0.59 pp (95% CI −0.13 to 1.32)** with separate baselines and **+0.59 pp (−0.19 to 1.38)** with the original state effects. Both intervals include zero. The observed attenuation is uncertain.
+
+We computed the change as the joint-model gap minus the setting-only gap. For fixed predictors, regress the volume interaction on all predictors of the setting-only model. If the coefficient on the setting interaction is *a*, the change equals −*a* times the volume interaction coefficient in the joint model. We used this identity to obtain a single state-clustered interval for the change, accounting for the shared observations. This is a pointwise, exploratory comparison.
+
 ## Does the choice of therapy range matter?
 
 Using [the existing spline knots](group_share_nonlinearity.md) at 0%, 5%, 15% and 30%, we first allowed common curvature and different linear slopes. The 10-point discharge contrast differed by −1.46 pp [−2.37, −0.55]. We then allowed each setting its own curve and compared the same **five-point** intervals, using all 938 facilities in each fit.
@@ -85,10 +110,15 @@ Restricting the sample and fitting a straight line asks a different question. Wi
 
 The discharge checks followed inspection of the interaction results. Their intervals are pointwise and exploratory. They reuse the same data. Ownership and referral patterns may also differ between settings. For example, 84% of freestanding hospitals and 21% of units were for-profit. The analysis cannot establish that facility setting changes the benefit of therapy for an individual patient.
 
+## Does the pattern recur?
+
+The [earlier period analysis](period_check.md) found a similar linear setting contrast in FY 2022. Unlike the FY 2024 result, its magnitude increased slightly when the slope could vary with stay volume. Both volume-interaction models left considerable uncertainty about the setting contrast.
+
 ## Reproduction
 
-After [steps 01, 02 and 12](../README.md#reproduce-the-analysis), run `python src/setting_heterogeneity.py`. It checks certification codes, sample membership, the original group/concurrent coefficients and their clustered standard errors before writing a [validated local batch](../data/processed/README.md#local-runs).
+After [the main analysis](../README.md#reproduce-the-analysis), run `python -m src.setting_heterogeneity`. It checks certification codes, sample membership, the original group/concurrent coefficients and their clustered standard errors before writing a [validated local batch](../data/processed/README.md#local-runs).
 
 - [Setting distributions](../data/processed/mode_mix_post_audit/setting_support.csv) include the full and restricted volume samples. The slope weights refer to the linear comparison in each sample. Each positive share band excludes the preceding upper endpoint and includes its own.
 - [Slope estimates and contrasts](../data/processed/mode_mix_post_audit/setting_contrasts.csv) use percentage points for rates and thousands of dollars for payment. The shared-curvature rows compare 0% to 10%. The volume interaction rows use 300 stays as the reference. The two variants beginning with `state_setting` allow a separate intercept for each setting within each state. Only the three whole-sample linear differences have Holm-adjusted p-values.
+- [Discharge model fit](../data/processed/mode_mix_post_audit/setting_fit.csv) reports R² and adjusted R² for all four models, partial R² as fractions, the paired gap change and the change in CI half-width. The deletion columns compare the two single interactions against the same common-slope model after each omission. Positive gains favor volume.
 - [Deletion ranges](../data/processed/mode_mix_post_audit/setting_influence.csv) cover all three linear interactions. No individual facility identifiers are exported.
