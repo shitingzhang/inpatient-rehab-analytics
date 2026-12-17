@@ -1,6 +1,6 @@
 # Model A diagnostics
 
-Residuals and facility-level influence were examined for each Model A fit using the same sample and covariates as the [main analysis](../README.md#results).
+Residuals and facility-level influence were examined for each Model A fit using the same sample and covariates as the [main analysis](../../README.md#results).
 
 ## Residuals and influence
 
@@ -12,7 +12,7 @@ RMSE is the root mean squared residual within each quartile of fitted values, ex
 | RSRR | 938 | 51 | 0.17 | 0.03 | 0.67 / 0.70 / 0.76 / 0.77 | 58 | 0.036 | 2 |
 | PAY | 938 | 51 | 3.39 | 21.97 | 1.84 / 2.01 / 3.08 / 6.04 | 47 | 0.071 | 2 |
 
-![Residuals, normal Q–Q plots and sorted Cook’s distances by outcome](../reports/figures/model_a_residual_influence.png)
+![Residuals, normal Q–Q plots and sorted Cook’s distances by outcome](../../reports/figures/model_a_residual_influence.png)
 
 Cook’s D was computed from the full OLS design matrix and residual mean square, with a dashed line at 4/n in the right-hand panels to flag facilities for closer inspection. Facilities with leverage of one were included in the reported fits. Their classical deletion diagnostics are undefined, so they are omitted from the Cook’s D summaries and leave-one-out ranges.
 

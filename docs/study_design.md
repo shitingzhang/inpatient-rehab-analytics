@@ -1,6 +1,6 @@
 # Study design and changes to the analysis
 
-We examined how facilities differed in successful community discharge, potentially preventable readmission and standardized Medicare payment per stay according to their therapy mix. The primary FY 2024 analysis uses one observation per facility. A [longitudinal follow-up](longitudinal.md) repeats the analysis in FY 2022 and examines changes in the same 748 facilities. We developed the question after reviewing the earlier dose analysis, so the findings are exploratory.
+We examined how facilities differed in successful community discharge, potentially preventable readmission and standardized Medicare payment per stay according to their therapy mix. The primary FY 2024 analysis uses one observation per facility. A [longitudinal follow-up](notes/longitudinal.md) repeats the analysis in FY 2022 and examines changes in the same 748 facilities. We developed the question after reviewing the earlier dose analysis, so the findings are exploratory.
 
 ## Source files
 
@@ -36,7 +36,7 @@ The [CMS utilization methodology](https://data.cms.gov/sites/default/files/2026-
 
 Mode and discipline describe the same minutes from two perspectives. We entered all four shares together. For example, comparing facilities with 2% and 12% group or concurrent therapy at the same co-treatment share implies a ten-point difference in the opposite direction for individual therapy. The model also holds the discipline shares fixed. Facilities may differ in total therapy time, and the data do not identify which patients received each mode.
 
-The contrast sizes set the units of the regression coefficients. Co-treatment exceeded 5% at only 63 of 938 facilities. A five-point difference in that share is therefore large relative to typical practice. For group or concurrent therapy, 191 facilities reported zero minutes and 40 reported shares above 30%. The [spline analysis](group_share_nonlinearity.md) examines how the estimated association varies across the observed range.
+The contrast sizes set the units of the regression coefficients. Co-treatment exceeded 5% at only 63 of 938 facilities. A five-point difference in that share is therefore large relative to typical practice. For group or concurrent therapy, 191 facilities reported zero minutes and 40 reported shares above 30%. The [spline analysis](notes/group_share_nonlinearity.md) examines how the estimated association varies across the observed range.
 
 ## How the two quality measures differ
 
@@ -55,7 +55,7 @@ Of 1,165 facilities in the utilization file, 1,077 linked to Provider Data and 1
 | Excluded for incomplete impairment profiles | 125 | 125 | 127 |
 | Complete profiles (A and C) | 938 | 938 | 938 |
 
-The same 938 facilities contributed to all three Model A regressions. Of the 125 excluded from each quality regression because of incomplete profiles, 95.2% were hospital-based units, compared with 60.0% of retained facilities. Median annual Medicare stays were 121 and 281.5, respectively. [Retained and excluded facilities](../data/processed/mode_mix_post_audit/retained_excluded_characteristics.csv) · [Balance after weighting](selection_weighted_regression.md#covariate-balance)
+The same 938 facilities contributed to all three Model A regressions. Of the 125 excluded from each quality regression because of incomplete profiles, 95.2% were hospital-based units, compared with 60.0% of retained facilities. Median annual Medicare stays were 121 and 281.5, respectively. [Retained and excluded facilities](../data/processed/mode_mix_post_audit/retained_excluded_characteristics.csv) · [Balance after weighting](notes/selection_weighted_regression.md#covariate-balance)
 
 ### What changes with sample restriction and adjustment?
 
@@ -134,7 +134,7 @@ print(volumes.iloc[:, 0].ne(volumes.iloc[:, 1]).sum(), len(sample))
 
 ### Comparing settings
 
-After reviewing Model A and the exact-identifier check, we examined whether a common group/concurrent slope adequately described both settings. We added one interaction per outcome and applied Holm adjustment to those three tests separately. The discharge result prompted further checks of volume, linkage and the observed range of therapy shares. All these comparisons are exploratory. [Setting analysis](setting_heterogeneity.md)
+After reviewing Model A and the exact-identifier check, we examined whether a common group/concurrent slope adequately described both settings. We added one interaction per outcome and applied Holm adjustment to those three tests separately. The discharge result prompted further checks of volume, linkage and the observed range of therapy shares. All these comparisons are exploratory. [Setting analysis](notes/setting_heterogeneity.md)
 
 ## How much does the small-count assumption matter?
 

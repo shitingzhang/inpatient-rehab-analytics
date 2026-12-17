@@ -42,7 +42,7 @@ Within each setting and quartile of Medicare stays, we weighted each retained fa
 
 *Units match Table S1. Direct identifier matches were all freestanding hospitals. This restriction changes the population and removes the constant setting indicator.*
 
-We took the earliest certification date recorded in the September 2024 and September 2026 CMS directories. We excluded 25 facilities with dates in FY 2024 and one with a later date only. Relative to Model A, the changes were +0.045 points for discharge (paired state jackknife 95% interval −0.024 to 0.115) and +0.008 for readmission (−0.003 to 0.019). The [certification analysis](certification_sensitivity.md) also examines the earlier FY 2022 certification cohort and prior-year utilization.
+We took the earliest certification date recorded in the September 2024 and September 2026 CMS directories. We excluded 25 facilities with dates in FY 2024 and one with a later date only. Relative to Model A, the changes were +0.045 points for discharge (paired state jackknife 95% interval −0.024 to 0.115) and +0.008 for readmission (−0.003 to 0.019). The [certification analysis](notes/certification_sensitivity.md) also examines the earlier FY 2022 certification cohort and prior-year utilization.
 
 In direct matches the readmission interval included zero (−0.003 to 0.246). Across 51 refits omitting one state group at a time, discharge estimates ranged from 0.826 to 0.983 and readmission estimates from 0.142 to 0.173. We also omitted one facility at a time. Two facilities had leverage one, leaving 936 estimable deletions. Discharge estimates ranged from 0.86 to 1.02.
 
@@ -92,7 +92,7 @@ We paired FY 2022 utilization with the September 25, 2024 release. We rebuilt th
 
 The first four estimates in each row are adjusted R² values for models with the same facilities and covariates. Each partial R² is the percentage reduction in residual sum of squares when the indicated interaction enters a model that already contains the other interaction. The two single-interaction models had the same number of coefficients. In the full samples, their ordering persisted after each of 51 state deletions in each year. [Fit by year and sample](../data/processed/mode_mix_post_audit/period_fit.csv)
 
-As a separate FY 2024 check, we allowed each of 96 observed combinations of state and setting to have its own intercept. Adding the volume interaction changed the gap from −1.15 to −0.56 points. The estimate moved by +0.59 points (95% CI −0.13 to 1.32), and the interval half-width increased by 0.06 points. We estimated the [paired change](setting_heterogeneity.md#why-did-the-interval-cross-zero) as a linear contrast in the joint model conditional on the observed predictors. All comparisons were exploratory.
+As a separate FY 2024 check, we allowed each of 96 observed combinations of state and setting to have its own intercept. Adding the volume interaction changed the gap from −1.15 to −0.56 points. The estimate moved by +0.59 points (95% CI −0.13 to 1.32), and the interval half-width increased by 0.06 points. We estimated the [paired change](notes/setting_heterogeneity.md#why-did-the-interval-cross-zero) as a linear contrast in the joint model conditional on the observed predictors. All comparisons were exploratory.
 
 **Table S3b. Change in relative fit among matched facilities**
 
@@ -103,7 +103,7 @@ As a separate FY 2024 check, we allowed each of 96 observed combinations of stat
 
 We expressed the residual sum of squares for the setting interaction model minus that for the volume interaction model as a percentage of the common-slope model’s residual sum of squares. This puts both gains on the same scale. Positive gaps favor the volume interaction. We paired the state deletions across periods for jackknife inference.
 
-Among all pairs, the mean contributions to the change across 24 replacement orders were +0.484 pp for stay volume, +0.263 for therapy shares, −0.116 for the remaining covariates and +0.032 for the discharge rate. All four intervals included zero. The restriction uses observed changes in both years and was chosen after reviewing the data. [Decomposition, uncertainty and alternative restrictions](period_check.md#why-did-the-ranking-reverse)
+Among all pairs, the mean contributions to the change across 24 replacement orders were +0.484 pp for stay volume, +0.263 for therapy shares, −0.116 for the remaining covariates and +0.032 for the discharge rate. All four intervals included zero. The restriction uses observed changes in both years and was chosen after reviewing the data. [Decomposition, uncertainty and alternative restrictions](notes/period_check.md#why-did-the-ranking-reverse)
 
 **Table S3c. Changes in risk and therapy mix, FY 2022 to FY 2024**
 
@@ -113,7 +113,7 @@ Among all pairs, the mean contributions to the change across 24 replacement orde
 | Large change in stays, earlier certification | 8 | −0.015 | +0.02 | 1 |
 | Remaining pairs | 718 | +0.030 | +0.01 | 201 |
 
-Values are medians of paired facility changes. A large change means the ratio of FY 2024 to FY 2022 stays was above 2 or below 0.5. Three of the 22 historical certification dates differed in the newer release. The pattern persisted among the 19 with consistent dates. The [four-year analysis](volume_history.md) compares distinct beneficiaries, stays per person and certification timing. These post hoc checks cannot establish opening dates or explain changes in individual care.
+Values are medians of paired facility changes. A large change means the ratio of FY 2024 to FY 2022 stays was above 2 or below 0.5. Three of the 22 historical certification dates differed in the newer release. The pattern persisted among the 19 with consistent dates. The [four-year analysis](notes/volume_history.md) compares distinct beneficiaries, stays per person and certification timing. These post hoc checks cannot establish opening dates or explain changes in individual care.
 
 ### Changes within facilities
 
@@ -131,7 +131,7 @@ Values are medians of paired facility changes. A large change means the ratio of
 
 All estimates use the 10-point scale and pointwise 95% intervals. The first four rows compare facilities in a single year. The last row relates changes in therapy mix to changes in rates. Its raw p values were 0.026 and 0.460, respectively. Adjustment for the eight longitudinal tests gave 0.210 and 0.736.
 
-The 21 facilities with absolute share changes of at least 10 points accounted for 43.9% of the residual variation in that change after adjustment. Excluding them gave discharge and readmission estimates of +0.837 and +0.015 pp. Restricting the analysis to 686 facilities with matching certification dates before FY 2022 gave +0.572 and +0.071 pp. The [longitudinal analysis](longitudinal.md) reports all six checks, the distribution of changes and paired differences between the two annual slopes.
+The 21 facilities with absolute share changes of at least 10 points accounted for 43.9% of the residual variation in that change after adjustment. Excluding them gave discharge and readmission estimates of +0.837 and +0.015 pp. Restricting the analysis to 686 facilities with matching certification dates before FY 2022 gave +0.572 and +0.071 pp. The [longitudinal analysis](notes/longitudinal.md) reports all six checks, the distribution of changes and paired differences between the two annual slopes.
 
 ## Additional checks after the main analysis
 
@@ -170,7 +170,7 @@ CMS suppressed the percentage of dually eligible beneficiaries at 89 facilities 
 
 ### Analytical workflow
 
-We used only public CMS aggregates. The main analysis combines FY 2024 utilization and the September 2026 facility release. The Conditions file has no observation dates by row. We cannot verify that its patient mix covers precisely the same stays as the utilization file. The two additional FY 2022 downloads are listed in the earlier period analysis. The [volume analysis](volume_history.md#reproduction) adds FY 2021 and FY 2023 utilization files. Keep each file under its documented name.
+We used only public CMS aggregates. The main analysis combines FY 2024 utilization and the September 2026 facility release. The Conditions file has no observation dates by row. We cannot verify that its patient mix covers precisely the same stays as the utilization file. The two additional FY 2022 downloads are listed in the earlier period analysis. The [volume analysis](notes/volume_history.md#reproduction) adds FY 2021 and FY 2023 utilization files. Keep each file under its documented name.
 
 Run [`python run.py`](../README.md#reproduce-the-analysis) to verify the downloads, clean the data, build the database and fit the models. The script checks all nine fits against a second implementation. Each [follow-up](../data/processed/README.md#local-runs) reads the main tables from `outputs/` and saves its results in the same folder. The quality measure codes are `I_019_02_DTC_RS_RATE` and `I_017_01_PPR_PD_RSRR`.
 
@@ -184,7 +184,7 @@ We selected studies that helped distinguish comparisons of treatment modes, time
 
 ### Repository files
 
-[Main workflow](../README.md#reproduce-the-analysis) · [Study design and code for descriptive statistics](study_design.md) · [Primary estimates](../data/processed/mode_mix_post_audit/primary_12.csv) · [Model comparisons](../data/processed/mode_mix_post_audit/all_36_estimates.csv) · [Selection and weighting](selection_weighted_regression.md) · [Influence](model_a_diagnostics.md) · [Linkage and volume](model_a_robustness.md) · [Payment](payment_gamma_sensitivity.md) · [Curvature](group_share_nonlinearity.md) · [Setting contrasts](setting_heterogeneity.md) · [Earlier period](period_check.md)
+[Main workflow](../README.md#reproduce-the-analysis) · [Study design and code for descriptive statistics](study_design.md) · [Primary estimates](../data/processed/mode_mix_post_audit/primary_12.csv) · [Model comparisons](../data/processed/mode_mix_post_audit/all_36_estimates.csv) · [Selection and weighting](notes/selection_weighted_regression.md) · [Influence](notes/model_a_diagnostics.md) · [Linkage and volume](notes/model_a_robustness.md) · [Payment](notes/payment_gamma_sensitivity.md) · [Curvature](notes/group_share_nonlinearity.md) · [Setting contrasts](notes/setting_heterogeneity.md) · [Earlier period](notes/period_check.md)
 
 <details>
 <summary>Recreate Table 1 from the validated Model A run</summary>

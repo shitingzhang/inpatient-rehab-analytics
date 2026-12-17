@@ -20,7 +20,7 @@ The state-clustered CR1 Wald F test compares the curve with a straight line by j
 
 Adjusted facility-level differences are reported in percentage points for DTC and RSRR and in dollars per stay for PAY. The pointwise intervals use the state-clustered covariance of the full contrast and a t critical value with degrees of freedom equal to the number of state groups minus one. There is no multiple-comparison adjustment for these intervals.
 
-![Adjusted curves, pointwise intervals, linear comparators and exposure histograms](../reports/figures/group_share_nonlinearity.png)
+![Adjusted curves, pointwise intervals, linear comparators and exposure histograms](../../reports/figures/group_share_nonlinearity.png)
 
 ## Exposure support
 

@@ -1,6 +1,6 @@
 # Historical model diagnostics (v1.3)
 
-These diagnostics apply to the historical v1.3 models. The dose variable divided recorded therapy minutes from the first two weeks by all covered days. [Measurement audit](../README.md#methodological-audit--pivot)
+These diagnostics apply to the historical v1.3 models. The dose variable divided recorded therapy minutes from the first two weeks by all covered days. [Measurement audit](../../README.md#methodological-audit--pivot)
 
 Run steps 04 and 07 in the [archived project](historical_analyses.md#reproducing-earlier-analyses). [Analysis script](https://github.com/shitingzhang/rehab-analytics/blob/8dff72e767019461a6069b1d262b9d75f766274e/src/07_model_diagnostics.py) · [Archived diagnostic output](https://github.com/shitingzhang/rehab-analytics/blob/14a4021262c552773a5b2c9315c5bcbbaddac9fd/data/processed/diagnostics/diagnostics_summary.txt)
 
@@ -39,7 +39,7 @@ circumstances that matter for going home. The dose coefficient barely moves when
 
 ## 4. Residuals
 
-![Residual diagnostics](../reports/figures/historical/diagnostics_residuals.png)
+![Residual diagnostics](../../reports/figures/historical/diagnostics_residuals.png)
 
 | Outcome | Skewness | Excess kurtosis | Reading |
 |---|---|---|---|

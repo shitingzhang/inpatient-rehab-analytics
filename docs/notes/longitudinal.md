@@ -2,13 +2,13 @@
 
 Facilities with a higher share of group or concurrent therapy had higher community discharge rates in both periods. The readmission association was weaker in FY 2022. When we compared **changes at the same facilities**, the discharge estimate remained positive but was sensitive to adjustment and sample restrictions. The readmission interval included changes in either direction.
 
-![Adjusted slopes for both outcomes in the two periods and in first differences](../reports/figures/longitudinal.png)
+![Adjusted slopes for both outcomes in the two periods and in first differences](../../reports/figures/longitudinal.png)
 
 ## How well did the FY 2024 findings repeat?
 
-The two [CMS quality measures](study_design.md#how-the-two-quality-measures-differ) use the same codes in both releases. We verified their dates in the provider files. The earlier rates cover October 2021 through September 2023 and the later rates October 2023 through September 2025. Therapy data cover only the first fiscal year of each window.
+The two [CMS quality measures](../study_design.md#how-the-two-quality-measures-differ) use the same codes in both releases. We verified their dates in the provider files. The earlier rates cover October 2021 through September 2023 and the later rates October 2023 through September 2025. Therapy data cover only the first fiscal year of each window.
 
-We repeated [Model A](../README.md#results) using equal facility weights, the same four therapy shares and adjustment variables, and state fixed effects. Each estimate below is a difference in rate **percentage points (pp)** per 10 pp higher group or concurrent share, offset by a lower individual share. Intervals are pointwise 95% intervals using state-clustered CR1 standard errors and 50 degrees of freedom.
+We repeated [Model A](../../README.md#results) using equal facility weights, the same four therapy shares and adjustment variables, and state fixed effects. Each estimate below is a difference in rate **percentage points (pp)** per 10 pp higher group or concurrent share, offset by a lower individual share. Intervals are pointwise 95% intervals using state-clustered CR1 standard errors and 50 degrees of freedom.
 
 | Sample | FY | Community discharge (pp) | Potentially preventable readmission (pp) | Readmission q |
 |---|---|---:|---:|---:|
@@ -58,10 +58,10 @@ Differencing removes additive facility characteristics that stay fixed. Patient 
 
 ## Reproduction
 
-Run [the main analysis](../README.md#reproduce-the-analysis) and save [the two historical downloads](period_check.md#reproduction) under their specified names. Run `python -m src.longitudinal`. The [script](../src/longitudinal.py) reconstructs the earlier cohort and verifies the FY 2024 sample and Model A results. It uses the same historical files as the discharge check. No extra utilization years are needed.
+Run [the main analysis](../../README.md#reproduce-the-analysis) and save [the two historical downloads](period_check.md#reproduction) under their specified names. Run `python -m src.longitudinal`. The [script](../../src/longitudinal.py) reconstructs the earlier cohort and verifies the FY 2024 sample and Model A results. It uses the same historical files as the discharge check. No extra utilization years are needed.
 
-The [local output folder](../data/processed/README.md#local-runs) includes `paired_cohort_private.csv` with 1,496 rows keyed by year and facility. This file contains provider identifiers and stays in `outputs/`. The summaries below contain no facility identifiers.
+The [local output folder](../../data/processed/README.md#local-runs) includes `paired_cohort_private.csv` with 1,496 rows keyed by year and facility. This file contains provider identifiers and stays in `outputs/`. The summaries below contain no facility identifiers.
 
-[Annual models](../data/processed/mode_mix_post_audit/period_models.csv) · [First differences](../data/processed/mode_mix_post_audit/first_differences.csv) · [Observed changes](../data/processed/mode_mix_post_audit/change_support.csv) · [Paired slope differences](../data/processed/mode_mix_post_audit/slope_changes.csv)
+[Annual models](../../data/processed/mode_mix_post_audit/period_models.csv) · [First differences](../../data/processed/mode_mix_post_audit/first_differences.csv) · [Observed changes](../../data/processed/mode_mix_post_audit/change_support.csv) · [Paired slope differences](../../data/processed/mode_mix_post_audit/slope_changes.csv)
 
 Annual payment coefficients use thousands of dollars per stay. Therapy contrasts use 10 pp for group or concurrent therapy and 5 pp for the other shares. Only the adjusted first-difference model has q values in the change table. The six sensitivity checks are reported without additional multiplicity adjustments.

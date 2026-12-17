@@ -43,4 +43,4 @@ The exports label the revised dose results as `v1.3 historical dose model`. The 
 
 After the [main analysis](../README.md#reproduce-the-analysis), point the Power BI query to `outputs/primary_12.csv`. Refresh the report and check the summary text against the new estimates.
 
-The [published table](data/primary_12.csv) and the seven historical exports stay unchanged. The [archived workflow](../docs/historical_analyses.md#reproducing-earlier-analyses) describes how to rebuild the historical tables.
+The [published table](data/primary_12.csv) and the seven historical exports stay unchanged. The [archived workflow](../docs/archive/historical_analyses.md#reproducing-earlier-analyses) describes how to rebuild the historical tables.

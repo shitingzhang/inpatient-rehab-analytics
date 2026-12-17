@@ -2,9 +2,9 @@
 
 For a 10-point difference in the share of group or concurrent therapy, the adjusted community discharge rate differed by **+1.21 percentage points in freestanding hospitals** and **+0.14 in hospital units**. The difference between slopes was similar when we allowed each setting to have its own baseline discharge rate in each state. The estimated gap narrowed when we also let the slope vary with Medicare stay volume. The two interactions added little to overall model fit, and their relative contributions differed across periods.
 
-This exploratory analysis followed [Model A](../README.md#results) and the [facility matching checks](model_a_robustness.md). The original estimates for 938 facilities and their 12-test adjustment remain unchanged.
+This exploratory analysis followed [Model A](../../README.md#results) and the [facility matching checks](model_a_robustness.md). The original estimates for 938 facilities and their 12-test adjustment remain unchanged.
 
-![Therapy share distributions and differences in community discharge slopes across settings](../reports/figures/setting_heterogeneity.png)
+![Therapy share distributions and differences in community discharge slopes across settings](../../reports/figures/setting_heterogeneity.png)
 
 ## What is being compared?
 
@@ -116,9 +116,9 @@ The [earlier period analysis](period_check.md) found a similar linear setting co
 
 ## Reproduction
 
-After [the main analysis](../README.md#reproduce-the-analysis), run `python -m src.setting_heterogeneity`. It checks certification codes, sample membership, the original group/concurrent coefficients and their clustered standard errors before saving [local results](../data/processed/README.md#local-runs).
+After [the main analysis](../../README.md#reproduce-the-analysis), run `python -m src.setting_heterogeneity`. It checks certification codes, sample membership, the original group/concurrent coefficients and their clustered standard errors before saving [local results](../../data/processed/README.md#local-runs).
 
-- [Setting distributions](../data/processed/mode_mix_post_audit/setting_support.csv) include the full and restricted volume samples. The slope weights refer to the linear comparison in each sample. Each positive share band excludes the preceding upper endpoint and includes its own.
-- [Slope estimates and contrasts](../data/processed/mode_mix_post_audit/setting_contrasts.csv) use percentage points for rates and thousands of dollars for payment. The shared-curvature rows compare 0% to 10%. The volume interaction rows use 300 stays as the reference. The two variants beginning with `state_setting` allow a separate intercept for each setting within each state. Only the three whole-sample linear differences have Holm-adjusted p-values.
-- [Discharge model fit](../data/processed/mode_mix_post_audit/setting_fit.csv) reports R² and adjusted R² for all four models, partial R² as fractions, the paired gap change and the change in CI half-width. The deletion columns compare the two single interactions against the same common-slope model after each omission. Positive gains favor volume.
-- [Deletion ranges](../data/processed/mode_mix_post_audit/setting_influence.csv) cover all three linear interactions. No individual facility identifiers are exported.
+- [Setting distributions](../../data/processed/mode_mix_post_audit/setting_support.csv) include the full and restricted volume samples. The slope weights refer to the linear comparison in each sample. Each positive share band excludes the preceding upper endpoint and includes its own.
+- [Slope estimates and contrasts](../../data/processed/mode_mix_post_audit/setting_contrasts.csv) use percentage points for rates and thousands of dollars for payment. The shared-curvature rows compare 0% to 10%. The volume interaction rows use 300 stays as the reference. The two variants beginning with `state_setting` allow a separate intercept for each setting within each state. Only the three whole-sample linear differences have Holm-adjusted p-values.
+- [Discharge model fit](../../data/processed/mode_mix_post_audit/setting_fit.csv) reports R² and adjusted R² for all four models, partial R² as fractions, the paired gap change and the change in CI half-width. The deletion columns compare the two single interactions against the same common-slope model after each omission. Positive gains favor volume.
+- [Deletion ranges](../../data/processed/mode_mix_post_audit/setting_influence.csv) cover all three linear interactions. No individual facility identifiers are exported.

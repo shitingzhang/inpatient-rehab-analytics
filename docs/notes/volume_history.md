@@ -2,7 +2,7 @@
 
 Among 748 matched facilities, 28 reported more than twice as many Medicare stays in FY 2024 as in FY 2022 and two reported less than half. **A short first reporting year is a plausible explanation for much of the growth.** The records cannot distinguish months of operation from changes in capacity, referrals or Medicare participation.
 
-![Annual medians for stays, HCC risk and group or concurrent therapy share in the three groups](../reports/figures/volume_history.png)
+![Annual medians for stays, HCC risk and group or concurrent therapy share in the three groups](../../reports/figures/volume_history.png)
 
 ## Did the facilities see more patients?
 
@@ -61,8 +61,8 @@ Each restriction removed the reversal. The ranking is sensitive to including pro
 
 ## Reproduction
 
-Follow the [period analysis instructions](period_check.md#reproduction). Save the CMS provider files for [FY 2021](https://data.cms.gov/sites/default/files/2025-08/d421bf20-d4e1-4648-a384-b2603d66f85d/RY_2025_RY_25_PAC_PUF_IRF_2021_main_final_unformatted.csv) as `data/raw/pac21.csv` and [FY 2023](https://data.cms.gov/sites/default/files/2025-08/5fc9b0e0-f756-4b7d-b896-29e91c152cfb/RY_2025_RY_25_PAC_PUF_IRF_2023_main_final_unformatted.csv) as `data/raw/pac23.csv`. Run `python -m src.supplementary.volume_history`. The [script](../src/supplementary/volume_history.py) checks the downloads, matches annual records by utilization ID and state, and uses original certification numbers for directory dates. All 748 matched in FY 2023. The FY 2021 restriction uses presence alone. A missing FY 2021 record is never assigned zero stays. Each facility has equal weight.
+Follow the [period analysis instructions](period_check.md#reproduction). Save the CMS provider files for [FY 2021](https://data.cms.gov/sites/default/files/2025-08/d421bf20-d4e1-4648-a384-b2603d66f85d/RY_2025_RY_25_PAC_PUF_IRF_2021_main_final_unformatted.csv) as `data/raw/pac21.csv` and [FY 2023](https://data.cms.gov/sites/default/files/2025-08/5fc9b0e0-f756-4b7d-b896-29e91c152cfb/RY_2025_RY_25_PAC_PUF_IRF_2023_main_final_unformatted.csv) as `data/raw/pac23.csv`. Run `python -m src.supplementary.volume_history`. The [script](../../src/supplementary/volume_history.py) checks the downloads, matches annual records by utilization ID and state, and uses original certification numbers for directory dates. All 748 matched in FY 2023. The FY 2021 restriction uses presence alone. A missing FY 2021 record is never assigned zero stays. Each facility has equal weight.
 
-[Annual counts and dates](../data/processed/mode_mix_post_audit/volume_history.csv) · [Patient and therapy changes](../data/processed/mode_mix_post_audit/volume_mix.csv) · [Certification timing](../data/processed/mode_mix_post_audit/volume_timing.csv) · [Baseline checks](../data/processed/mode_mix_post_audit/volume_baseline.csv)
+[Annual counts and dates](../../data/processed/mode_mix_post_audit/volume_history.csv) · [Patient and therapy changes](../../data/processed/mode_mix_post_audit/volume_mix.csv) · [Certification timing](../../data/processed/mode_mix_post_audit/volume_timing.csv) · [Baseline checks](../../data/processed/mode_mix_post_audit/volume_baseline.csv)
 
 In the change table, group10, cotreat5, pt5, slp5 and impairment shares are converted to percentage units. The two declining facilities are summarized as a separate group only in the annual counts table. The 30 were selected by an observed change in Medicare stays, so these comparisons describe a selected sample.

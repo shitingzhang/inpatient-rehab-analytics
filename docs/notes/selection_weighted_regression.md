@@ -43,7 +43,7 @@ The table identifies the largest absolute SMD in each set. We assessed the four 
 | Therapy shares | RSRR | 0.040 (cotreat5) | 0.043 (slp5) |
 | Therapy shares | PAY | 0.040 (group10) | 0.041 (slp5) |
 
-The [full table](../data/processed/mode_mix_post_audit/selection_balance.csv) gives signed differences and means in model units. It also shows stay counts alongside log stays. Dual eligibility, rural mailing ZIP code and group/concurrent therapy are in units of ten percentage points. The other therapy shares use five points. A blank SMD indicates no variation in the eligible sample.
+The [full table](../../data/processed/mode_mix_post_audit/selection_balance.csv) gives signed differences and means in model units. It also shows stay counts alongside log stays. Dual eligibility, rural mailing ZIP code and group/concurrent therapy are in units of ten percentage points. The other therapy shares use five points. A blank SMD indicates no variation in the eligible sample.
 
 ## Who is represented by the weights?
 
@@ -86,4 +86,4 @@ Matching the eight stratum sizes leaves room for differences within each stratum
 
 ## Reproduction
 
-Run `python -m src.supplementary.selection_weighted_regression` from the repository root after the main analysis. [Study design and sample selection](study_design.md)
+Run `python -m src.supplementary.selection_weighted_regression` from the repository root after the main analysis. [Study design and sample selection](../study_design.md)
