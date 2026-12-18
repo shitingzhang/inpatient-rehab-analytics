@@ -1,46 +1,19 @@
 # Therapy mix and outcomes in Power BI
 
-[Study overview](../README.md) · [Paper](../docs/manuscript.md#adjusted-associations) · [View the estimates](data/primary_12.csv)
+[Study overview](../README.md) · [Paper](../docs/manuscript.md#adjusted-associations) · [Download the 12 estimates](data/primary_12.csv)
 
-These two images were exported from Power BI Desktop. The first page summarizes the FY 2024 comparisons across 938 facilities. The top row shows the adjusted differences for a 10-percentage-point higher share of group or concurrent therapy.
+These two Power BI Desktop exports summarize Model A for 938 facilities in FY 2024. The top row compares facilities with a 10-percentage-point difference in group or concurrent therapy share.
 
-![Therapy mix overview with adjusted differences for discharge, readmission and payment](../reports/figures/dashboard_therapy_mix.png)
+[![Adjusted differences for discharge, readmission and payment](../reports/figures/dashboard_therapy_mix.png)](../reports/figures/dashboard_therapy_mix.png)
 
-<details>
-<summary>View all 12 estimates, 95% confidence intervals and adjusted p values</summary>
+## Reading the estimates
 
-![Power BI detail page for four therapy shares and three outcomes](../reports/figures/dashboard_therapy_details.png)
+Each bar shows an adjusted difference. The lines show pointwise 95% confidence intervals. Only the group or concurrent therapy comparisons for discharge and readmission met the 5% false discovery rate threshold. The payment chart uses thousands of dollars per stay.
 
-</details>
+[![All 12 estimates with confidence intervals and adjusted p values](../reports/figures/dashboard_therapy_details.png)](../reports/figures/dashboard_therapy_details.png)
 
-## Use the results in Power BI
+## Use the data in Power BI
 
-Import [`primary_12.csv`](data/primary_12.csv) using **Get data → Text/CSV**.
+Import [`primary_12.csv`](data/primary_12.csv) via **Get data → Text/CSV**. To use a [local run](../README.md#reproduce-the-analysis), select `outputs/primary_12.csv`. Each row contains one therapy share and one outcome. Multiply the payment estimate and interval bounds by 1,000 to display dollars. Quality rates already use percentage points.
 
-| File | Contents |
-|---|---|
-| [`primary_12.csv`](data/primary_12.csv) | Twelve Model A estimates and intervals. Quality outcomes use percentage points. Standardized payment uses thousands of dollars per stay. |
-
-<details>
-<summary>Historical reference tables</summary>
-
-
-| File | Contents |
-|---|---|
-| [`national_kpis.csv`](data/national_kpis.csv) | National summary of the historical facility cohort |
-| [`state_summary.csv`](data/state_summary.csv) | State summaries. Measures are blank when fewer than three facilities contribute. |
-| [`dose_effects.csv`](data/dose_effects.csv) | v1.2 and v1.3 dose estimates and the v1.3 discharge function supplement |
-| [`dose_ladder.csv`](data/dose_ladder.csv) | Historical dose estimates across adjustment sets |
-| [`sensitivity.csv`](data/sensitivity.csv) | Historical sensitivity estimates |
-| [`exploratory_terms.csv`](data/exploratory_terms.csv) | Historical exploratory coefficients and version comparisons |
-| [`outcomes.csv`](data/outcomes.csv) | Labels for the historical outcomes |
-
-The exports label the revised dose results as `v1.3 historical dose model`. The historical dose coefficients compare facilities on the recorded-minutes-per-covered-day ratio. The current estimates compare therapy shares from the same recording window. Interpret the two sets of coefficients in their own units and sample definitions.
-
-</details>
-
-## Refresh the Model A table
-
-After the [main analysis](../README.md#reproduce-the-analysis), point the Power BI query to `outputs/primary_12.csv`. Refresh the report and check the summary text against the new estimates.
-
-The [published table](data/primary_12.csv) and the seven historical exports stay unchanged. The [archived workflow](../docs/archive/historical_analyses.md#reproducing-earlier-analyses) describes how to rebuild the historical tables.
+[Earlier dose and screening tables](../docs/archive/historical_analyses.md#reproducing-earlier-analyses)

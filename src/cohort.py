@@ -150,9 +150,16 @@ def clean_minutes(raw):
 
 
 def minute_exposures(raw):
+    return shares_from_minutes(clean_minutes(raw))
+
+
+def total_minutes(minutes):
+    return minutes[["TOT_PT_MNTS", "TOT_OT_MNTS", "TOT_SLP_MNTS"]].sum(axis=1, min_count=3)
+
+
+def shares_from_minutes(minutes):
     """Use a common denominator across physical, occupational and speech therapy."""
-    minutes = clean_minutes(raw)
-    total = minutes[["TOT_PT_MNTS", "TOT_OT_MNTS", "TOT_SLP_MNTS"]].sum(axis=1, min_count=3)
+    total = total_minutes(minutes)
     total = total.where(total > 0)
     group = minutes[["CNCRNT_GRP_PT_MNTS", "CNCRNT_GRP_OT_MNTS", "CNCRNT_GRP_SLP_MNTS"]]
     cotreatment = minutes[["COTRT_PT_MNTS", "COTRT_OT_MNTS", "COTRT_SLP_MNTS"]]

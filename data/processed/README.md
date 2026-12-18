@@ -6,6 +6,9 @@
 |---|---|
 | [`mode_mix_post_audit/`](mode_mix_post_audit/) | The 938-facility Model A study. Start with [the 12 primary estimates](mode_mix_post_audit/primary_12.csv). |
 | [Annual estimates](mode_mix_post_audit/period_models.csv) · [Changes within facilities](mode_mix_post_audit/first_differences.csv) | [Two-period analysis](../../docs/notes/longitudinal.md) of discharge and readmission, including 748 matched facilities. |
+| [Measurement checks](mode_mix_post_audit/measurement_checks.csv) | [Table S2a](../../docs/manuscript_supplement.md#therapy-minutes-observed-rates-and-timing) compares minutes per stay, observed rates and two-year therapy shares. Payment coefficients are in thousands of dollars. |
+| [Model comparisons](mode_mix_post_audit/therapy_fit.csv) · [Individual shares](mode_mix_post_audit/therapy_shares.csv) · [Historical comparisons](mode_mix_post_audit/therapy_fit_history.csv) | [Incremental explained variation](../../docs/notes/model_a_diagnostics.md#incremental-explained-variation) from therapy mode and discipline. |
+| [FY 2024 discharge](mode_mix_post_audit/therapy_setting.csv) · [FY 2022 discharge](mode_mix_post_audit/therapy_setting_history.csv) | [Model fit and leave-one-out errors by setting](../../docs/notes/setting_heterogeneity.md#why-did-mode-add-more-information-in-freestanding-hospitals) from the same therapy comparisons. |
 | [Linkage sensitivity estimates](linkage_sensitivity/all_36_comparison.csv) | The linkage analysis refits Model A after two separate checks of uncertain facility links. |
 | [Covariate balance](mode_mix_post_audit/selection_balance.csv) | Means and standardized differences before and after selection weighting. [Interpretation](../../docs/notes/selection_weighted_regression.md#covariate-balance) |
 | [Matching and volume](mode_mix_post_audit/linkage_and_volume.csv) · [State jackknife](mode_mix_post_audit/state_jackknife.csv) | Additional Model A checks across all four therapy shares. [Interpretation and reproduction](../../docs/notes/model_a_robustness.md) |
@@ -22,6 +25,9 @@ Follow-ups read the main tables from `outputs/` and overwrite their own files th
 | Command after the main analysis | Local results |
 |---|---|
 | `python -m src.model_a_diagnostics` | [Diagnostic report](../../docs/notes/model_a_diagnostics.md), forest plot and residual plots |
+| `python -m src.supplementary.measurement_checks` | Refit both periods using the [two FY 2022 inputs](../../docs/notes/period_check.md#reproduction) and the [FY 2023 provider file](../../docs/notes/volume_history.md#reproduction) (`pac23.csv`). This check does not require FY 2021. |
+| `python -m src.supplementary.therapy_fit` | FY 2024 comparisons. Add `--history` for earlier and matched samples using the [two historical files](../../docs/notes/period_check.md#reproduction). |
+| `python -m src.supplementary.cotreatment` | [Co-treatment history](mode_mix_post_audit/cotreatment_minutes.csv), [discharge errors](mode_mix_post_audit/cotreatment_errors.csv), [changes](mode_mix_post_audit/cotreatment_changes.csv) and [patient mix and volume](mode_mix_post_audit/cotreatment_mix.csv) for the [six units and stable controls](../../docs/notes/setting_heterogeneity.md#could-patient-mix-or-volume-explain-the-split-among-the-six). Requires the [FY 2022 inputs](../../docs/notes/period_check.md#reproduction) and [FY 2023 utilization](../../docs/notes/volume_history.md#reproduction). Individual histories and control IDs stay in `outputs/`. |
 | `python -m src.model_a_robustness` | Matching, volume and state jackknife tables |
 | `python -m src.supplementary.selection_weighted_regression` | Weighted regression report and covariate balance table |
 | `python -m src.setting_heterogeneity` | Setting distributions, slope contrasts, model fit, deletion ranges and a discharge figure |

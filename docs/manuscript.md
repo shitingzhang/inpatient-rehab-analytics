@@ -1,60 +1,52 @@
-# Therapy mix and outcomes in US inpatient rehabilitation facilities
+# Therapy mix and outcomes in US inpatient rehabilitation
 
-[Study overview](../README.md) · [Supplementary methods and results](manuscript_supplement.md) · [Study design and data sources](study_design.md)
+[Study overview](../README.md) · [Supplement](manuscript_supplement.md) · [Study design and data sources](study_design.md)
 
 ## Abstract
 
-**Objective.** We examined how the mode and discipline of therapy related to community discharge, potentially preventable readmission and standardized Medicare payment per stay.
+**Objective.** We examined whether therapy delivery and discipline mix were associated with successful community discharge, potentially preventable readmission and Medicare payment.
 
-**Methods.** We compared 938 facilities in fiscal year (FY) 2024 and repeated the analysis in 825 facilities in FY 2022. Each year of therapy data was linked to two years of quality measures. We adjusted for facility characteristics and patient mix and examined changes in both quality rates at 748 facilities observed in both periods.
+**Methods.** We compared 938 facilities in fiscal year (FY) 2024 and 825 in FY 2022 using Medicare data. We adjusted for patient mix, facility characteristics and state, then examined changes within 748 facilities observed in both periods.
 
-**Results.** In FY 2024, facilities with a 10-percentage-point higher share of group or concurrent therapy had higher rates of successful community discharge (0.90 percentage points, 95% CI 0.51 to 1.30) and readmission (0.15, 0.09 to 0.22). The estimated payment difference was −23 dollars per stay (−353 to 306). In FY 2022, only the discharge association met the 5% false discovery rate threshold. No association between changes in therapy mix and changes in quality rates met that threshold.
+**Results.** In FY 2024, a 10-percentage-point higher share of group or concurrent therapy was associated with a 0.90-point higher discharge rate (95% CI 0.51 to 1.30) and a 0.15-point higher readmission rate (0.09 to 0.22). The estimated difference in standardized payment was −23 dollars per stay (−353 to 306). Only the discharge association met the 5% false discovery rate threshold in both periods. None of the eight tests of change met that threshold.
 
-**Conclusion.** Facilities with a higher share of group or concurrent therapy had higher community discharge rates in both periods. Whether increasing this share within a facility improves discharge rates remains uncertain.
+**Conclusion.** Facilities that devoted a larger share of therapy time to group or concurrent sessions had higher community discharge rates. Whether changing that share improves outcomes remains uncertain.
 
 ## Introduction
 
-Rehabilitation teams decide how much time patients spend in individual or shared sessions and how to divide therapy time among disciplines. Facilities with similar amounts of therapy may differ in both respects.
+Rehabilitation facilities vary in how often clinicians treat several patients at once [1, 2]. A stroke trial found no clear difference in self-reported mobility between group and individual training at comparable doses [3]. Other studies have linked time with each discipline to functional recovery [4] and documented variation in discharge, readmission and referral patterns [5–7].
 
-Use of group therapy varies across rehabilitation centers treating spinal cord and traumatic brain injuries [1, 2]. A randomized stroke trial found no clear difference in self-reported mobility between group and individual task training at comparable doses [3]. Other work has related time with each discipline to functional recovery after stroke [4]. Medicare studies also describe differences across facilities in discharge, readmission and referral patterns [5–7].
-
-We asked whether facilities with different therapy mixes also differed in quality rates and payment. We then examined whether the associations recurred in an earlier period and whether changes in therapy mix tracked changes in quality at the same facilities.
+We examined how therapy mix related to community discharge, readmission and payment across US facilities. We then asked whether changes in therapy mix tracked changes in quality at the same facilities.
 
 ## Methods
 
-### Data sources and study population
+### Data and measures
 
-We linked FY 2024 Medicare fee-for-service utilization to three Centers for Medicare & Medicaid Services (CMS) files released September 23, 2026 [8, 9]. We used CMS Certification Numbers and a crosswalk for hospital units. Quality rates covered October 2023 through September 2025. For FY 2022, we used the September 25, 2024 release with quality rates for October 2021 through September 2023. Utilization covered only the first year of each quality period.
+We linked Medicare fee-for-service utilization with facility, condition and quality records from the Centers for Medicare & Medicaid Services (CMS) [8, 9]. We used certification numbers and a [crosswalk for hospital units](study_design.md#source-files). We paired FY 2024 utilization and payment with FY 2024–2025 quality rates, and FY 2022 utilization and payment with FY 2022–2023 rates.
 
-### Therapy measures
+An earlier analysis divided minutes from the first two weeks by days across the full stay [8]. After reviewing those results, we identified the mismatch and [revised the question](study_design.md#decisions-that-shaped-the-current-study). This exploratory study uses shares of all therapy minutes recorded in the first two weeks at each facility.
 
-An earlier analysis divided therapy minutes recorded in the first two weeks by days across the full stay [8]. We identified this mismatch after reviewing the results. We therefore conducted an exploratory analysis using shares of minutes recorded over the same two weeks.
+We measured delivery mode and discipline together. CMS combines group and concurrent sessions in the public file [12, 13]. Co-treatment involves clinicians from different disciplines treating one patient together. Higher shares of either mode correspond to less individual therapy. Higher physical therapy (PT) or speech-language pathology (SLP) shares correspond to less occupational therapy (OT), holding the other modeled shares fixed.
 
-We summed minutes across physical therapy (PT), occupational therapy (OT) and speech-language pathology (SLP) at each facility. Patients with more recorded minutes contributed more to this total. The assessment distinguishes group from concurrent therapy [12], but the public file combines them [13]. In co-treatment, clinicians from different disciplines treat the same patient together.
-
-Each model included four shares of total therapy minutes. We compared a 10-percentage-point higher group or concurrent share or a five-point higher co-treatment share with an equal reduction in individual therapy. A five-point higher PT or SLP share corresponded to a five-point lower OT share. Other included shares were held fixed. Total minutes could differ.
-
-### Outcomes
-
-Successful community discharge required discharge home with or without home health care and survival for 31 days without an unplanned acute or long-term care hospital admission [10]. The second measure captured potentially preventable readmissions within 30 days of discharge [11]. Both CMS rates were risk standardized. We divided standardized Medicare payments by stays and rounded to the nearest dollar.
+Successful community discharge required returning home, with or without home health care, and surviving 31 days without an unplanned acute or long-term care hospital admission [10]. The readmission measure counted potentially preventable hospital readmissions within 30 days of discharge [11]. CMS risk-standardized both rates. We divided standardized Medicare payments by stays.
 
 ### Statistical analysis
 
-Model A included facilities with complete data for the outcome, therapy shares and covariates. We fit separate linear regressions with equal facility weights and state fixed effects. We adjusted for setting, ownership, log Medicare stays, mean age, mean Hierarchical Condition Category risk score, shares of beneficiaries with dual Medicare and Medicaid eligibility or rural ZIP codes, suppression flags for both shares and seven impairment shares [13].
+Model A gave each facility equal weight. We fit separate linear regressions for each outcome with state fixed effects, setting, ownership, log Medicare stays, mean age and risk score, dual eligibility, rural residence, suppression indicators and seven impairment shares [13]. We compared the additional variation explained by mode and discipline by adding each pair of shares last.
 
-We repeated each annual comparison in facilities with the same utilization identifier, certification number, state and setting across periods. In these facilities we regressed changes in each rate from FY 2022 to FY 2024 on changes in the four shares and time-varying covariates, with an intercept. This removed additive facility differences that were constant over time.
+We matched facilities on utilization identifier, certification number, state and setting. We regressed changes in each quality rate on changes in the four shares and time-varying covariates. This removes stable, additive facility differences.
 
-We calculated pointwise 95% confidence intervals using state-clustered standard errors with a finite-sample correction (CR1, 51 clusters, 50 degrees of freedom). We applied the Benjamini–Hochberg procedure at 5% separately to the 12 two-sided tests in each annual analysis and the eight tests of change. Exploratory analyses examined selection, certification history and variation by setting and volume ([Supplement](manuscript_supplement.md)).
+We used state-clustered standard errors (CR1, 51 clusters) and pointwise 95% confidence intervals with 50 degrees of freedom. We applied Benjamini–Hochberg adjustment separately to each year's 12 tests, the eight tests of change and the 48 exploratory [measurement checks](manuscript_supplement.md#therapy-minutes-observed-rates-and-timing).
 
 ## Results
 
 ### Facilities and treatment patterns
 
-Of 1,165 facilities in the FY 2024 utilization file, 1,077 linked to Provider Data. Before requiring complete impairment profiles, 1,063 facilities were eligible for each rate and 1,065 for payment. The same 938 facilities entered all three models. Group or concurrent therapy accounted for more than 10% of minutes at 233 of 375 freestanding hospitals and 43 of 563 hospital units.
+Of 1,165 facilities in FY 2024, 1,077 linked to CMS Provider Data. The same 938 had complete data for all three models. Group or concurrent therapy accounted for a median of 15.80% of minutes in freestanding hospitals and 0.13% in hospital units.
 
-**Table 1. Facility characteristics by setting**
+**Table 1. FY 2024 facility characteristics**
 
-| Characteristic | All facilities | Freestanding | Hospital units |
+| Characteristic | All | Freestanding | Hospital units |
 |---|---:|---:|---:|
 | Facilities | 938 | 375 | 563 |
 | For profit, n (%) | 432 (46.1) | 316 (84.3) | 116 (20.6) |
@@ -69,58 +61,52 @@ Of 1,165 facilities in the FY 2024 utilization file, 1,077 linked to Provider Da
 | Potentially preventable readmission, % | 9.36 | 9.79 | 9.14 |
 | Payment per stay, dollars | 24,568.50 | 24,295 | 24,961 |
 
-*Values are medians of facility summaries unless reported as counts. Both quality rates are risk standardized. Payments are standardized.*
+*Values are medians of facility summaries unless shown as counts.*
 
 ### Adjusted associations
 
-Facilities with a 10-percentage-point higher share of group or concurrent therapy had discharge rates 0.90 points higher and readmission rates 0.15 points higher after adjustment (Table 2). Only these two associations met the 5% threshold. The payment interval included both lower and higher spending. For co-treatment and readmission, the pointwise interval excluded zero, but the adjusted p value was 0.053. All intervals for discipline shares included zero.
+Only the associations of group or concurrent therapy with discharge and readmission met the adjusted threshold (Table 2). The co-treatment interval for readmission excluded zero, but the adjusted p value was 0.053. All payment intervals included zero.
 
-**Table 2. Adjusted differences for the four therapy shares in Model A**
+**Table 2. FY 2024 adjusted differences (95% CI) across 938 facilities**
 
-| Outcome | Higher share | Estimate | 95% CI | Adjusted p |
-|---|---|---:|---:|---:|
-| Discharge | Group or concurrent | 0.904 | 0.513 to 1.295 | <0.001 |
-| Discharge | Co-treatment | −0.289 | −0.877 to 0.298 | 0.564 |
-| Discharge | PT | −0.069 | −0.662 to 0.524 | 0.968 |
-| Discharge | SLP | −0.004 | −0.401 to 0.394 | 0.985 |
-| Readmission | Group or concurrent | 0.153 | 0.087 to 0.218 | <0.001 |
-| Readmission | Co-treatment | 0.092 | 0.020 to 0.165 | 0.053 |
-| Readmission | PT | −0.090 | −0.227 to 0.048 | 0.469 |
-| Readmission | SLP | −0.072 | −0.174 to 0.030 | 0.469 |
-| Payment | Group or concurrent | −23 | −353 to 306 | 0.968 |
-| Payment | Co-treatment | 41 | −444 to 525 | 0.968 |
-| Payment | PT | 89 | −459 to 637 | 0.968 |
-| Payment | SLP | 246 | −256 to 748 | 0.564 |
+| Higher share | Discharge (pp) | Readmission (pp) | Payment per stay (USD) |
+|---|---:|---:|---:|
+| Group or concurrent (+10 pp) | 0.904 (0.513 to 1.295) | 0.153 (0.087 to 0.218) | −23 (−353 to 306) |
+| Co-treatment (+5 pp) | −0.289 (−0.877 to 0.298) | 0.092 (0.020 to 0.165) | 41 (−444 to 525) |
+| PT (+5 pp) | −0.069 (−0.662 to 0.524) | −0.090 (−0.227 to 0.048) | 89 (−459 to 637) |
+| SLP (+5 pp) | −0.004 (−0.401 to 0.394) | −0.072 (−0.174 to 0.030) | 246 (−256 to 748) |
 
-*Differences are in percentage points for rates and dollars per stay for payment. The contrast is 10 percentage points for group or concurrent therapy and five for each other share. Reference categories are individual therapy for mode and OT for discipline. Intervals are pointwise. Adjusted p values account for all 12 tests.*
+*pp = percentage points. Reference categories are individual therapy for mode and OT for discipline.* [All 12 adjusted p values](../data/processed/mode_mix_post_audit/primary_12.csv)
 
-Reweighting for differences in setting and volume between included and excluded facilities gave estimates of 0.87 points for discharge and 0.15 for readmission. Restricting the analysis to 912 facilities with evidence of certification before FY 2024 gave estimates of 0.95 and 0.16 points, respectively.
+The four shares increased the proportion of discharge variation explained from 29.00% to 30.92%. Adding mode last increased R² by 1.91 percentage points. Adding discipline last increased it by 0.007 points. The [gain from mode](manuscript_supplement.md#how-much-did-therapy-mix-explain) was concentrated in freestanding hospitals.
+
+For group or concurrent therapy, the discharge estimate was 0.91 points after adjustment for minutes per stay and 0.99 using observed rates. [Separate checks for selection and certification date](manuscript_supplement.md#sensitivity-analyses) gave similar estimates.
 
 ### Earlier reporting period
 
-In FY 2022, 825 of 1,121 facilities met the inclusion criteria. The discharge estimate was 1.12 points (95% CI 0.73 to 1.51). The readmission estimate was smaller than in FY 2024 (0.084 points, 0.002 to 0.167, adjusted p = 0.274). Among matched facilities, the difference between the two annual readmission estimates remained uncertain (0.082 points, paired state jackknife 95% CI −0.011 to 0.174).
+Among 825 facilities in FY 2022, the discharge estimate was 1.12 points (95% CI 0.73 to 1.51). [Pooling FY 2022 and 2023 minutes](manuscript_supplement.md#therapy-minutes-observed-rates-and-timing) to match the quality window gave 1.11 points. FY 2025 minutes were unavailable for the later period.
+
+The FY 2022 readmission estimate was 0.084 points (adjusted p = 0.274). In matched facilities, the difference between periods was uncertain (0.082 points, paired state jackknife 95% CI −0.011 to 0.174).
 
 ### Changes within facilities
 
-Among 748 matched facilities, the median absolute change in group or concurrent share was 0.64 percentage points. Only 21 facilities changed by at least 10 points. A 10-point greater increase in share was associated with a 0.721-point greater change in discharge (95% CI 0.088 to 1.353, adjusted p = 0.210) and a 0.065-point greater change in readmission (−0.111 to 0.242, adjusted p = 0.736). None of the eight longitudinal comparisons met the adjusted threshold.
+The median absolute change in group or concurrent share was 0.64 percentage points. Only 21 of 748 facilities changed by at least 10 points. A 10-point greater increase in share corresponded to a 0.72-point greater change in discharge (adjusted p = 0.210) and a 0.07-point greater change in readmission (adjusted p = 0.736).
 
-![Annual estimates were positive for discharge in both cohorts. Within facilities, changes in discharge and readmission were estimated less precisely.](../reports/figures/longitudinal.png)
+![Discharge estimates were positive in both periods. The last row shows the less precise estimates for changes within facilities.](../reports/figures/longitudinal.png)
 
-*Figure 1. Adjusted differences per 10 percentage points of group or concurrent therapy. The first four rows compare facilities within each period. The final row relates changes in therapy share to changes in each rate. Bars show pointwise 95% confidence intervals. [Numerical results](manuscript_supplement.md#changes-within-facilities).*
+*Figure 1. The first four rows compare facilities within each period. The final row compares changes at the same facilities. Bars show pointwise 95% confidence intervals.* [Estimates and sensitivity analyses](manuscript_supplement.md#changes-within-facilities)
 
 ## Discussion
 
-The association between a higher group or concurrent share and higher community discharge rates appeared in both periods. It persisted when we restricted the FY 2024 analysis to facilities certified before that year. The readmission estimate was larger in FY 2024, but the paired comparison was too imprecise to establish whether the association changed.
+The discharge association recurred across periods, yet few facilities changed their therapy mix enough to assess a 10-point shift directly. Measurement error matters particularly when changes are small. Referral patterns, baseline function and coding may also change over time.
 
-Higher discharge and readmission rates at the same facilities do not imply a trade-off for individual patients. The measures used different numbers of eligible stays at 916 of 938 facilities. They also differ in follow-up and in which admissions count. Facility averages cannot tell us whether patients who went home subsequently returned to hospital or whether either outcome depended on their own therapy.
+Differences in how facilities organize care could contribute to the association. Freestanding hospitals generally reported more stays and more group or concurrent therapy. The estimated difference in discharge slopes between settings [narrowed after allowing slopes to vary with volume](manuscript_supplement.md#setting-and-period-comparisons). Small hospital units were disproportionately excluded for missing impairment data, limiting generalizability.
 
-The comparison across facilities may reflect persistent differences in how rehabilitation is organized. Freestanding hospitals generally reported more stays and more group or concurrent therapy. The estimated difference in discharge slopes between settings narrowed when we allowed the association to vary with volume ([Figure S1](manuscript_supplement.md#setting-and-period-comparisons)). Limited overlap makes these influences difficult to separate.
-
-Comparing changes removes stable facility differences, but few facilities changed their therapy mix substantially. Small changes are particularly sensitive to measurement error. Changes in referral patterns, baseline function or coding may also affect both therapy and outcomes. In addition, each two-year quality rate extends beyond the utilization year. Facilities missing impairment data were disproportionately small hospital units, limiting generalizability. Standardized payment captures Medicare spending and cannot establish the cost of delivering therapy.
+The two quality measures covered different numbers of eligible stays in 916 of 938 facilities. Their follow-up periods and admission criteria also differ. Facility averages cannot establish whether patients who went home later returned to hospital or which therapy they received. Standardized payments measure Medicare spending and cannot establish delivery costs.
 
 ## Conclusions
 
-A greater share of group or concurrent therapy was associated with higher community discharge rates across facilities in two periods. The evidence is insufficient to recommend changing a facility’s therapy mix to improve patient outcomes.
+Higher group or concurrent therapy shares were associated with higher community discharge rates in both periods. The evidence is insufficient to recommend changing therapy mix to improve patient outcomes.
 
 ## References
 

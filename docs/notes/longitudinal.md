@@ -6,7 +6,7 @@ Facilities with a higher share of group or concurrent therapy had higher communi
 
 ## How well did the FY 2024 findings repeat?
 
-The two [CMS quality measures](../study_design.md#how-the-two-quality-measures-differ) use the same codes in both releases. We verified their dates in the provider files. The earlier rates cover October 2021 through September 2023 and the later rates October 2023 through September 2025. Therapy data cover only the first fiscal year of each window.
+The two [CMS quality measures](../study_design.md#how-the-two-quality-measures-differ) use the same codes in both releases. We verified their dates in the provider files. The earlier rates cover October 2021 through September 2023 and the later rates October 2023 through September 2025. Model A uses the first fiscal year of therapy data in each period. A [separate check](../manuscript_supplement.md#therapy-minutes-observed-rates-and-timing) pooled both years of therapy minutes for the earlier period.
 
 We repeated [Model A](../../README.md#results) using equal facility weights, the same four therapy shares and adjustment variables, and state fixed effects. Each estimate below is a difference in rate **percentage points (pp)** per 10 pp higher group or concurrent share, offset by a lower individual share. Intervals are pointwise 95% intervals using state-clustered CR1 standard errors and 50 degrees of freedom.
 

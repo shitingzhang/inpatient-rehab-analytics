@@ -1,82 +1,70 @@
 # Therapy mix and outcomes in US inpatient rehabilitation
 
-[Paper](docs/manuscript.md) · [Supplement](docs/manuscript_supplement.md) · [Power BI preview](dashboard/README.md) · [All 12 estimates](data/processed/mode_mix_post_audit/primary_12.csv) · [Reproduce](#reproduce-the-analysis)
+[Paper](docs/manuscript.md) · [Power BI](dashboard/README.md) · [Study design](docs/study_design.md) · [Supplement](docs/manuscript_supplement.md) · [Reproduce](#reproduce-the-analysis)
 
-**Across US inpatient rehabilitation facilities, how do therapy delivery and discipline mix relate to community discharge, readmission and Medicare payment?** Four public Medicare files covered 1,165 facilities. The main analysis included 938 with complete information.
+**How does therapy mix relate to a successful return home?**
 
-## Three data decisions
-
-- **Suppressed and missing values.** For dual eligibility and rural residence, CMS uses `*` for suppressed percentages and `+` for unavailable values. I approximated suppressed counts with five beneficiaries, kept a suppression indicator and left unavailable values missing. The Conditions file has its own footnote rules.
-- **Facility identifiers.** Hospital units can have a letter in their certification number (CCN) and a digit in the utilization file. I kept leading zeros, mapped the identifiers and checked that each match was unique.
-- **Time windows.** Therapy minutes cover the first two weeks, while length of stay covers the entire admission. I calculated shares using minutes from the same window. FY 2024 utilization and payment data were linked to quality measures covering FY 2024–2025.
-
-[Data sources and study decisions](docs/study_design.md) · [Sensitivity to facility matching](docs/notes/model_a_robustness.md)
+Across **938 US facilities**, a 10-percentage-point higher share of group or concurrent therapy was associated with a **0.90-point higher community discharge rate**. The pattern recurred in an earlier period. Whether changing therapy mix within a facility improves outcomes remains uncertain.
 
 ## Results
 
-We compared facilities in the same state with a **10-percentage-point difference in group or concurrent therapy share**. The higher share corresponds to an equal reduction in individual therapy, holding co-treatment, discipline mix and other measured characteristics fixed. The [median group or concurrent share was 2.07%](docs/notes/group_share_nonlinearity.md#exposure-support).
+[![Power BI summary of FY 2024 Model A. Per 10 percentage points more group or concurrent therapy, community discharge was 0.90 points higher, readmission 0.15 points higher and Medicare payment $23 lower per stay.](reports/figures/dashboard_therapy_mix.png)](dashboard/README.md)
 
-| Outcome | Adjusted difference | 95% confidence interval |
+In Model A, a higher group or concurrent share corresponds to an equal drop in the individual share. We adjusted for co-treatment, discipline mix, state, facility characteristics and patient mix. Of [12 comparisons](docs/manuscript.md#adjusted-associations), only the two rate differences highlighted above met the 5% false discovery rate threshold.
+
+**How much did therapy mix explain?** Adding four therapy shares raised discharge R² from 29.00% to 30.92%. [Delivery mode contributed more than discipline mix](docs/manuscript_supplement.md#how-much-did-therapy-mix-explain), particularly in freestanding hospitals.
+
+**Why can both rates be higher?** Successful discharge and potentially preventable readmission counted different numbers of eligible stays at [916 of 938 facilities](docs/study_design.md#how-the-two-quality-measures-differ). We cannot track individual patients after discharge.
+
+### What held up over time?
+
+| Sample | Discharge | Readmission |
 |---|---:|---:|
-| Successful community discharge | +0.90 percentage points | +0.51 to +1.30 |
-| Potentially preventable readmission | +0.15 percentage points | +0.09 to +0.22 |
-| Standardized Medicare payment per stay | −23 USD | −353 to +306 USD |
+| FY 2024 (938) | +0.90 pp | +0.15 pp |
+| FY 2022 (825) | +1.12 pp | +0.08 pp |
+| Changes (748) | +0.72 pp | +0.07 pp |
 
-Only the discharge and readmission associations shown here met the 5% false discovery rate threshold across [12 tests](reports/figures/model_a_forest.png).
+*Percentage points (pp) per 10 pp of group or concurrent therapy. The last row compares changes at the same facilities.* [Intervals and adjusted p values](docs/notes/longitudinal.md)
 
-Successful community discharge requires returning home and surviving 31 days without an unplanned admission to an acute care or long-term care hospital. The readmission measure counts potentially preventable hospital readmissions within 30 days. At 916 of 938 facilities, the two rates covered different numbers of stays. These facility averages cannot establish a [trade-off for individual patients](docs/study_design.md#how-the-two-quality-measures-differ).
+Only discharge met the adjusted threshold in FY 2022. Within facilities, the median absolute change in group or concurrent share was 0.64 points. Just 21 of 748 changed by at least 10 points. None of the eight tests of change met the adjusted threshold.
 
-## Did the pattern hold over time?
-
-![Adjusted estimates for the full cohorts and the 748 matched facilities. The final row compares changes within those facilities.](reports/figures/longitudinal.png)
-
-In FY 2022 (825 facilities), the discharge difference was +1.12 points. The readmission estimate (+0.08 points) was smaller than in FY 2024 and did not meet the adjusted threshold.
-
-Among the 748 matched facilities, the median absolute change in group or concurrent share was just **0.64 percentage points**. Only 21 changed by at least 10 points. A 10-point greater increase in share corresponded to a 0.72-point greater change in discharge and a 0.07-point greater change in readmission. Neither met the 5% threshold after adjustment for eight longitudinal comparisons.
-
-[Annual and longitudinal results](docs/notes/longitudinal.md) · [Facility settings](docs/notes/setting_heterogeneity.md) · [Selection and weighting](docs/notes/selection_weighted_regression.md) · [Certification history](docs/notes/certification_sensitivity.md)
+[Compare periods visually](docs/manuscript.md#changes-within-facilities) · [Check therapy minutes, observed rates and timing](docs/manuscript_supplement.md#therapy-minutes-observed-rates-and-timing)
 
 <a name="what-the-therapy-measures-capture"></a>
 <a name="methodological-audit--pivot"></a>
 
-These exploratory comparisons use facility averages. The [study design](docs/study_design.md#decisions-that-shaped-the-current-study) explains why the analysis changed after the initial results.
+## Working with Medicare data
+
+Of 1,165 facilities in the Medicare utilization file, 938 had complete Model A data.
+
+- **Time windows.** I [replaced a daily dose measure](docs/study_design.md#decisions-that-shaped-the-current-study) that mixed two weeks of therapy with full stays. All shares use the first two weeks. FY 2024 utilization is linked to FY 2024–2025 quality rates.
+- **Identifiers.** I preserved leading zeros and [matched hospital units](src/clean_data.py) whose certification numbers contained a letter where the utilization file used a digit.
+- **Suppression.** For dual eligibility and rural residence, I flagged suppressed percentages (`*`), approximated their counts with five beneficiaries and kept unavailable values (`+`) missing.
 
 ## Reproduce the analysis
 
-For the **938-facility study**, download the [four CMS files](docs/study_design.md#source-files). Put them in [`data/raw/`](data/raw/) under the listed names without resaving them in a spreadsheet. Run both commands from the project root with Python 3.11+ (tested on 3.11 and 3.14).
+Save the [four CMS files](docs/study_design.md#source-files) in [`data/raw/`](data/raw/) under the listed names without resaving them. From the project root, use Python 3.11+ (tested on 3.11 and 3.14).
 
 ```sh
 python -m pip install -r requirements.txt
 python run.py
+python -m unittest discover tests
 ```
 
-[run.py](run.py) checks the downloads, [links facilities](src/clean_data.py), [builds the SQLite database](src/build_database.py) and fits the models. Compare `outputs/primary_12.csv` with the [12 reference estimates](data/processed/mode_mix_post_audit/primary_12.csv). The file `outputs/run_metadata.json` records the time, Python and package versions, and CMS file hashes.
-
-Start with [one discharge regression in pandas and statsmodels](docs/study_design.md#fit-the-discharge-model-in-pandas-and-statsmodels). For the full study, [cohort.py](src/cohort.py) constructs the therapy shares and covariates, [main_analysis.py](src/main_analysis.py) selects the samples and compares models A, B and C, and [regression.py](src/regression.py) fits the models.
+[run.py](run.py) verifies the files, builds the [SQLite database](src/build_database.py) and fits [Model A](src/main_analysis.py). Compare `outputs/primary_12.csv` with the [reference estimates](data/processed/mode_mix_post_audit/primary_12.csv). File hashes and software versions are in `outputs/run_metadata.json`.
 
 <details>
-<summary>Optional longitudinal analysis and tests</summary>
+<summary>Python walkthrough, SQL queries and follow-up analyses</summary>
 
-For the **748-facility follow-up** and the figure above, add the [two historical downloads](docs/notes/period_check.md#reproduction) and run `python -m src.longitudinal`. The facility-level panel stays in the local `outputs/` folder.
-
-After the main analysis, run `python -m unittest discover tests`. The tests use the four main files and generate the robustness, weighting and setting tables they need.
-
-[All analyses and data requirements](data/processed/README.md#local-runs)
+- [Fit one discharge model in pandas and statsmodels](docs/study_design.md#fit-the-discharge-model-in-pandas-and-statsmodels) · [Therapy shares](src/cohort.py) · [Regression code](src/regression.py)
+- Export [seven descriptive SQL queries](sql/analytical_queries.sql) with `python -m sql.export_sql`. The [Power BI pages](dashboard/README.md) use the Python estimates.
+- For [changes within facilities](docs/manuscript.md#changes-within-facilities), add the [two historical downloads](docs/notes/period_check.md#reproduction) and run `python -m src.longitudinal`.
+- [All results, commands and extra downloads](data/processed/README.md#local-runs)
 
 </details>
 
 <a name="historical-analyses"></a>
 
-[Results and analysis guide](data/processed/README.md) · [Earlier dose and screening work](docs/archive/historical_analyses.md)
+[Earlier dose and screening analyses](docs/archive/historical_analyses.md)
 
-## SQL and Power BI
-
-Run `python -m sql.export_sql` to export the [seven descriptive SQL queries](sql/analytical_queries.sql) to `outputs/sql/`. The [Power BI report](dashboard/README.md) displays the adjusted estimates from Python.
-
-![Power BI overview of therapy mix and outcomes for 938 facilities](reports/figures/dashboard_therapy_mix.png)
-
-## Acknowledgments
-
-I chose the therapy definitions and revised the handling of suppressed counts. I used AI tools for coding, analysis checks and editing, and reviewed the interpretation of the results.
-
-Shiting Zhang
+**Shiting Zhang** · I chose the therapy definitions, revised the handling of suppressed counts and reviewed the interpretation. I used AI tools for coding, analysis checks and editing.

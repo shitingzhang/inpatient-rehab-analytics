@@ -1,6 +1,6 @@
 # Supplementary methods and results
 
-[Paper](manuscript.md) · [Selection and balance](#sample-selection-and-measurement) · [Sensitivity analyses](#sensitivity-analyses) · [Setting and volume](#setting-and-period-comparisons) · [Longitudinal results](#changes-within-facilities) · [Reproduction](#reproduction-and-evidence-sources)
+[Paper](manuscript.md) · [Selection](#sample-selection-and-measurement) · [Sensitivity](#sensitivity-analyses) · [Measurement](#therapy-minutes-observed-rates-and-timing) · [Model fit](#how-much-did-therapy-mix-explain) · [Setting](#setting-and-period-comparisons) · [Changes](#changes-within-facilities) · [Reproduction](#reproduction-and-evidence-sources)
 
 ## Sample selection and measurement
 
@@ -48,11 +48,45 @@ In direct matches the readmission interval included zero (−0.003 to 0.246). Ac
 
 Changing the small count from one to five to ten gave co-treatment estimates for readmission of 0.094, 0.092 and 0.092 points per five points of therapy share. Their adjusted p values were 0.046, 0.053 and 0.060. The estimated magnitude varied little even though the values crossed the conventional threshold.
 
+### Therapy minutes, observed rates and timing
+
+**Table S2a. Adjusted differences in percentage points per 10 percentage points more group or concurrent therapy**
+
+| First FY | Specification | Community discharge (95% CI) | Readmission (95% CI) |
+|---|---|---:|---:|
+| 2024 | Model A | 0.904 (0.513 to 1.295) | 0.153 (0.087 to 0.218) |
+| 2024 | Adjust for minutes per stay | 0.911 (0.526 to 1.295) | 0.154 (0.088 to 0.221) |
+| 2024 | Observed rates | 0.989 (0.480 to 1.498) | 0.203 (0.064 to 0.342) |
+| 2022 | Model A | 1.121 (0.732 to 1.509) | 0.084 (0.002 to 0.167) |
+| 2022 | Adjust for minutes per stay | 1.137 (0.753 to 1.521) | 0.079 (−0.005 to 0.163) |
+| 2022 | Observed rates | 1.267 (0.817 to 1.716) | 0.061 (−0.115 to 0.237) |
+| 2022 | FY 2022–2023 therapy shares | 1.114 (0.691 to 1.537) | 0.088 (0.005 to 0.172) |
+
+We changed one measure at a time in the same 938 or 825 facilities. For the first check, we added reported PT, OT and SLP minutes in the first two weeks divided by Medicare stays as a linear covariate. These totals count minutes by discipline and can include overlapping treatment time. For the second check, we replaced the CMS risk-standardized rates with observed rates for the same dates and retained all regression covariates.
+
+For all 825 earlier facilities, we matched utilization identifiers and states, summed minutes by mode and discipline across FY 2022 and 2023, then recalculated all four shares. This aligns therapy with the two-year quality measures while keeping the original adjustment variables. The [CMS provider series](https://data.cms.gov/provider-summary-by-type-of-service/medicare-post-acute-care-hospice/medicare-post-acute-care-utilization-inpatient-rehabilitation-facility-by-geography-and-provider) ended at FY 2024 when we checked on December 19, 2026, so we could not repeat this comparison for FY 2024–2025.
+
+Intervals are pointwise. We applied Benjamini–Hochberg adjustment across the 48 new comparisons in the [full results](../data/processed/mode_mix_post_audit/measurement_checks.csv), including payment only in the minutes-per-stay check. Each annual Model A retained its original 12-test adjustment. The discharge association met the 5% threshold in every check. For readmission, only the later period met that threshold. The earlier two-year estimate had an adjusted p value of 0.180.
+
 ### Functional form and payment
 
 We fit restricted cubic splines with knots at 0%, 5%, 15% and 30% of group or concurrent minutes. Joint tests of the two nonlinear terms gave Holm-adjusted p values of 0.782 for discharge, 0.437 for readmission and 0.782 for payment. Sparse observations at some shares limit the precision of local contrasts.
 
 Payment residuals were right-skewed. A Gamma model with a log link gave a difference of −$17 per stay (95% CI −$324 to $291) for the 10-point contrast. Payment estimates in the source regression tables are in thousands of dollars. We multiplied by 1,000 before rounding for publication.
+
+## How much did therapy mix explain?
+
+**Table S2b. Additional variation explained by therapy shares in 938 facilities**
+
+| FY 2024 outcome | R² without therapy shares | R² with all four | Mode added last (pp) | Discipline added last (pp) |
+|---|---:|---:|---:|---:|
+| Community discharge | 29.00% | 30.92% | 1.912 | 0.007 |
+| Readmission | 34.42% | 36.39% | 1.648 | 0.230 |
+| Payment | 24.35% | 24.54% | 0.005 | 0.185 |
+
+Each of the last two columns shows the gain in ordinary R², in percentage points, after including the other pair of shares. The two gains need not sum to the joint gain. The [model comparisons](notes/model_a_diagnostics.md#incremental-explained-variation) examine why the gains varied across outcomes and settings.
+
+In [separate regressions by setting](notes/setting_heterogeneity.md#why-did-mode-add-more-information-in-freestanding-hospitals), the FY 2024 discharge RMSE from leave-one-facility-out validation fell from 4.185 to 4.070 percentage points in freestanding hospitals and rose from 4.668 to 4.691 in hospital units when we added both mode shares. The group or concurrent share alone gave an RMSE of 4.071 in freestanding hospitals. The direction of the change in error was similar in FY 2022.
 
 ## Setting and period comparisons
 

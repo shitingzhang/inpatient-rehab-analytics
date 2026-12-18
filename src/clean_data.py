@@ -279,7 +279,7 @@ def clean_qrp(qrp, audit, xwalk, year=2024):
     audit.add("DQ-10", "qrp", "Long-format rows loaded (provider x measure)", len(qrp), "Informational")
 
     fn_codes = ["I_019_02_DTC_RS_RATE", "I_017_01_PPR_PD_RSRR"]
-    for code in fn_codes:
+    for code in fn_codes + ["I_019_02_DTC_OBS_RATE", "I_017_01_PPR_PD_OBS_RATE"]:
         rows = qrp.loc[qrp["measure_code"].eq(code)]
         period = rows.start_date.eq(f"10/01/{year - 1}") & rows.end_date.eq(f"09/30/{year + 1}")
         if rows.empty or not period.fillna(False).all():

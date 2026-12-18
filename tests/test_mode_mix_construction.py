@@ -59,8 +59,9 @@ class SourceTests(unittest.TestCase):
     def setUp(self):
         self.qrp = pd.DataFrame({
             "ccn": "000001", "footnote": "-", "start_date": "10/01/2023", "end_date": "09/30/2025",
-            "measure_code": ["I_019_02_DTC_RS_RATE", "I_017_01_PPR_PD_RSRR", "I_011_05_OBS_RATE"],
-            "score": ["64", "8", "101"],
+            "measure_code": ["I_019_02_DTC_RS_RATE", "I_017_01_PPR_PD_RSRR", "I_011_05_OBS_RATE",
+                             "I_019_02_DTC_OBS_RATE", "I_017_01_PPR_PD_OBS_RATE"],
+            "score": ["64", "8", "101", "61", "9"],
         })
 
     def clean_scores(self, rows):
@@ -75,9 +76,10 @@ class SourceTests(unittest.TestCase):
 
     def test_invalid_score_only_masks_its_own_measure(self):
         wide, long = self.clean_scores(pd.concat([self.qrp, self.qrp.iloc[[0]]], ignore_index=True))
-        self.assertEqual(len(long), 3)
+        self.assertEqual(len(long), len(self.qrp))
         self.assertTrue(pd.isna(long.score_num.iloc[2]))
         self.assertTrue(pd.isna(wide.i_011_05_obs_rate))
+        self.assertEqual((wide.i_019_02_dtc_obs_rate, wide.i_017_01_ppr_pd_obs_rate), (61, 9))
         self.assertEqual((wide.i_019_02_dtc_rs_rate, wide.i_017_01_ppr_pd_rsrr), (64, 8))
 
     def test_conflicting_scores_rejected_in_either_order(self):
@@ -90,6 +92,13 @@ class SourceTests(unittest.TestCase):
         self.qrp.loc[0, "start_date"] = "10/01/2024"
         for rows in (self.qrp, self.qrp.iloc[1:]):
             with self.assertRaisesRegex(ValueError, "I_019_02_DTC_RS_RATE"):
+                self.clean_scores(rows)
+
+    def test_observed_rates_must_cover_the_same_period(self):
+        for code in ["I_019_02_DTC_OBS_RATE", "I_017_01_PPR_PD_OBS_RATE"]:
+            rows = self.qrp.copy()
+            rows.loc[rows.measure_code.eq(code), "end_date"] = "09/30/2024"
+            with self.assertRaisesRegex(ValueError, code):
                 self.clean_scores(rows)
 
     def test_stroke_required_in_database_and_conditions_file(self):
@@ -236,6 +245,18 @@ class ConstructionTests(unittest.TestCase):
         self.assertAlmostEqual(t.group10.iloc[0], 10 / 3000)
         self.assertGreater(t.group10.iloc[0], 0)
         self.assertEqual(round((t.group10.iloc[0] / 10), 3), 0)
+
+    def test_two_year_shares_pool_minutes_by_provider(self):
+        first = pd.DataFrame({
+            "TOT_PT_MNTS": [60, 60], "TOT_OT_MNTS": 40, "TOT_SLP_MNTS": 0,
+            "CNCRNT_GRP_PT_MNTS": 10, "CNCRNT_GRP_OT_MNTS": 0, "CNCRNT_GRP_SLP_MNTS": 0,
+            "COTRT_PT_MNTS": 0, "COTRT_OT_MNTS": 0, "COTRT_SLP_MNTS": 0,
+        }, index=["000001", "000002"])
+        second = first.iloc[::-1] * 3
+        second["CNCRNT_GRP_PT_MNTS"] = [np.nan, 90]
+        shares = cohort.shares_from_minutes(first + second)
+        self.assertAlmostEqual(shares.loc["000001", "group10"], 10 * (10 + 90) / 400)
+        self.assertTrue(pd.isna(shares.loc["000002", "group10"]))
 
     def test_invalid_minutes_not_silently_coerced(self):
         row = {"SMRY_CTGRY": "PROVIDER", "PRVDR_ID": "000001"}

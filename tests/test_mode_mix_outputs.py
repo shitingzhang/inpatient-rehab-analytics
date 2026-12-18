@@ -13,7 +13,7 @@ from sql.export_sql import read_queries
 from src.utils import DB, OUTPUT
 from src.cohort import ADJUST, EXPOSURES, OUTCOMES, imp_terms, load_inputs, shared_model_a
 from src import model_a_robustness
-from src.supplementary import linkage_sensitivity, selection_weighted_regression
+from src.supplementary import cotreatment, linkage_sensitivity, selection_weighted_regression, therapy_fit
 
 
 class OutputTests(unittest.TestCase):
@@ -41,6 +41,126 @@ class OutputTests(unittest.TestCase):
             expected = primary.loc[outcome].loc[EXPOSURES]
             np.testing.assert_allclose(result.params[EXPOSURES], expected.coef, atol=1e-8, rtol=0)
             np.testing.assert_allclose(result.bse[EXPOSURES], expected.se, atol=1e-8, rtol=0)
+
+    def test_measurement_checks_keep_samples_and_separate_test_families(self):
+        root = Path("data/processed/mode_mix_post_audit")
+        checks = pd.read_csv(root / "measurement_checks.csv")
+        periods = pd.read_csv(root / "period_models.csv").query("sample == 'full'")
+        keys = ["fy", "outcome", "term"]
+        baseline = checks.query("specification == 'model_a'").set_index(keys).sort_index()
+        original = periods.set_index(keys).sort_index()
+        columns = ["coef", "se", "ci_low", "ci_high", "p"]
+        pd.testing.assert_frame_equal(baseline[columns], original[columns])
+        np.testing.assert_allclose(baseline.q_bh, original.q_bh_12)
+        for year, rows in checks.groupby("fy"):
+            self.assertTrue(rows.n.eq({2022: 825, 2024: 938}[year]).all())
+            self.assertTrue(rows.clusters.eq(51).all())
+        extra = checks.query("family == 'measurement_checks'")
+        self.assertEqual(extra.specification.value_counts().to_dict(),
+                         {"minutes_per_stay": 24, "observed_rates": 16, "two_year_shares": 8})
+        pooled = extra.query("specification == 'two_year_shares'")
+        self.assertTrue(pooled.fy.eq(2022).all())
+        self.assertEqual(set(pooled.outcome), {"DTC", "RSRR"})
+        np.testing.assert_allclose(extra.q_bh, multipletests(extra.p, method="fdr_bh")[1])
+
+    def test_therapy_gains_match_direct_model_comparisons(self):
+        cohort, members, primary = load_inputs()
+        controls = ADJUST + imp_terms(cohort)
+        sample = shared_model_a(cohort, members, EXPOSURES + controls)
+        gains = therapy_fit.compare(sample, controls, "full").set_index("outcome")
+        shares = therapy_fit.share_details(sample, "full").set_index(["outcome", "term"])
+        for outcome, column in OUTCOMES.items():
+            def reference_r2(shares):
+                terms = " + ".join(controls + shares)
+                return smf.ols(f"{column} ~ C(state) + {terms}", sample).fit().rsquared
+
+            full = reference_r2(EXPOSURES)
+            row = gains.loc[outcome]
+            self.assertAlmostEqual(row.full_r2, full)
+            self.assertAlmostEqual(row.joint_gain, full - reference_r2([]))
+            self.assertAlmostEqual(row.mode_last, full - reference_r2(["pt5", "slp5"]))
+            self.assertAlmostEqual(row.discipline_last, full - reference_r2(["group10", "cotreat5"]))
+            for term in EXPOSURES:
+                kept = [x for x in EXPOSURES if x != term]
+                detail = shares.loc[(outcome, term), :]
+                self.assertAlmostEqual(detail.coef, primary.loc[(outcome, term), "coef"])
+                self.assertAlmostEqual(detail.unique_gain, full - reference_r2(kept))
+
+    def test_discharge_errors_match_leaving_each_facility_out(self):
+        rng = np.random.default_rng(42)
+        y = OUTCOMES["DTC"]
+        sample = pd.DataFrame(rng.normal(size=(17, 5)), columns=[y, *EXPOSURES])
+        sample["state"] = ["A"] * 8 + ["B"] * 8 + ["C"]
+        sample["unit"] = 1
+        result = therapy_fit.discharge_check(sample, ["unit"], ["group10", "cotreat5"])
+        self.assertEqual(result["scored"], 16)  # No second facility in state C.
+        formula = f"{y} ~ C(state) + pt5 + slp5"
+        for key, extra in [("rmse_base", ""), ("rmse_mode", " + group10 + cotreat5")]:
+            errors = []
+            for i in range(16):
+                model = smf.ols(formula + extra, sample.drop(index=i)).fit()
+                prediction = model.predict(sample.loc[[i]]).iloc[0]
+                errors.append(sample.loc[i, y] - prediction)
+            self.assertAlmostEqual(result[key], np.sqrt(np.mean(np.square(errors))))
+
+    def test_cotreatment_minutes_and_suppression(self):
+        raw = pd.read_csv(cotreatment.CURRENT, dtype=str)
+        row = raw[raw.SMRY_CTGRY == "PROVIDER"].iloc[[0]].copy()
+        row["TOT_EPSD_STAY_CNT"] = "10"
+        for discipline, co in [("PT", 25), ("OT", 35), ("SLP", 0)]:
+            row[f"TOT_{discipline}_MNTS"] = "400"
+            row[f"COTRT_{discipline}_MNTS"] = str(co)
+            row[f"INDVDL_{discipline}_MNTS"] = str(400 - co)
+            row[f"CNCRNT_GRP_{discipline}_MNTS"] = "0"
+        data = cotreatment.per_stay(row).iloc[0]
+        self.assertEqual((data.co, data.total, data.share, data.pt_ot_pct), (6, 120, 5, 100))
+        row["COTRT_SLP_MNTS"] = "*"
+        self.assertTrue(pd.isna(cotreatment.per_stay(row).iloc[0].share))
+
+    def test_stable_controls_require_complete_and_stable_modes(self):
+        co = pd.DataFrame([[4, 5, 4], [0, 2, 0], [5.1, 5.1, 5.1], [0, np.nan, 0], [0, 0, 0]])
+        group = pd.DataFrame(0.0, index=co.index, columns=co.columns)
+        group.loc[4, 1] = 1.1
+        self.assertEqual(cotreatment.stable_controls(co, group, 1).tolist(), [0])
+        self.assertEqual(cotreatment.stable_controls(co, group, 2).tolist(), [0, 1, 4])
+
+    def test_cotreatment_change_comparisons(self):
+        root = Path("data/processed/mode_mix_post_audit")
+        table = pd.read_csv(root / "cotreatment_changes.csv").set_index("comparison")
+        rising = pd.read_csv(root / "cotreatment_minutes.csv").query("group == 'crossed'")
+        self.assertTrue(rising.n.eq(table.loc["stable_1pp", "case_n"]).all())
+        for side in ["case", "control"]:
+            change = table[side + "_dtc24"] - table[side + "_dtc22"]
+            np.testing.assert_allclose(table[side + "_change"], change, atol=1e-7)
+        np.testing.assert_allclose(table.gap, table.case_change - table.control_change, atol=1e-7)
+
+    def test_mix_benchmarks_hold_out_the_six_units(self):
+        rng = np.random.default_rng(20)
+        fields = [cotreatment.DTC, "age", "risk", "log_stays", "dual10", "rural10",
+                  "dual_suppressed", "rural_suppressed", "imp10_stroke"]
+        a = pd.DataFrame(rng.normal(size=(36, len(fields))), columns=fields)
+        b = a + rng.normal(size=a.shape)
+        cases, controls = a.index[:6], a.index[6:]
+        a.loc[5, "imp10_stroke"] = np.nan
+        pred, summary = cotreatment.mix_benchmarks(a, b, cases, controls)
+        self.assertTrue(pd.isna(pred.loc[5, "complete_impairments"]))
+        self.assertEqual(summary.set_index("model").loc["complete_mean", "cases"], 5)
+        b.loc[cases, cotreatment.DTC] += 10
+        changed, _ = cotreatment.mix_benchmarks(a, b, cases, controls)
+        pd.testing.assert_frame_equal(pred, changed)
+
+    def test_ownership_errors_reproduce_the_setting_comparisons(self):
+        root = Path("data/processed/mode_mix_post_audit")
+        results = pd.read_csv(root / "cotreatment_errors.csv")
+        full = results[results["sample"] == "full"].set_index("year")
+        for year, suffix in [(2022, "_history"), (2024, "")]:
+            table = pd.read_csv(root / f"therapy_setting{suffix}.csv")
+            unit = table[table.setting == "hospital_unit"].set_index("variant")
+            row = full.loc[year]
+            self.assertEqual(row.high, unit.loc["full", "profit_co_above5"])
+            self.assertAlmostEqual(row.rmse_both, unit.loc["ownership_slopes", "rmse_mode"])
+            saved = row.scored * (row.rmse_base**2 - row.rmse_both**2)
+            self.assertAlmostEqual(saved, row.total_savings, places=4)
 
     def test_linkage_refits_match_the_public_table(self):
         with TemporaryDirectory() as folder:
